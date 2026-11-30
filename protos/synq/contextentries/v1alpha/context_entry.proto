@@ -50,15 +50,18 @@ message ContextEntry {
   // it as an id.
   string entity_id = 2;
 
-  // The content of the entry, in the format it was written in. Always set.
-  oneof content {
-    // The text, in Markdown.
+  // Superseded by `content`, which holds the same content. Still filled on
+  // every read, until it is removed.
+  oneof legacy_content {
+    // Superseded by `content.markdown`.
     string markdown = 3;
 
-    // A ProseMirror document: its root node, with `type` "doc". No entry holds
-    // a document yet, as a write with one is refused.
+    // Superseded by `content.prosemirror_doc`.
     ProsemirrorNode prosemirror_doc = 14;
   }
+
+  // The content of the entry, in the format it was written in. Always set.
+  ContextEntryContent content = 15;
 
   // Where a person sees the entry.
   ContextEntryKind kind = 4;
@@ -95,6 +98,25 @@ message ContextEntry {
   // ListContextEntries and BatchGetContextEntries, and empty in
   // BatchGetEntityContextEntries.
   repeated ContextEntryColumn columns = 13;
+}
+
+// The content of a context entry, in the format it was written in. Exactly
+// one field is set.
+message ContextEntryContent {
+  oneof content {
+    option (buf.validate.oneof).required = true;
+
+    // The text, in Markdown, from 1 to 4096 characters.
+    string markdown = 1 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 4096
+    }];
+
+    // A ProseMirror document: its root node, with `type` "doc". Not accepted
+    // yet: a write with a document fails with INVALID_ARGUMENT, so no entry
+    // holds one.
+    ProsemirrorNode prosemirror_doc = 2;
+  }
 }
 
 // A node of a ProseMirror document. Its JSON form is the JSON form of

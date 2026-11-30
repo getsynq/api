@@ -150,9 +150,9 @@ message SchemaChangeAlert {
 // selected states. It takes no entity selection.
 message IncidentLifecycleAlert {
   option (buf.validate.message).cel = {
-    id: "incident_lifecycle_alert.email_or_msteams_unsupported"
-    message: "Email and Microsoft Teams targets are not supported on incident lifecycle alerts. Use Slack or webhook targets."
-    expression: "!this.targets.exists(t, has(t.email) || has(t.ms_teams))"
+    id: "incident_lifecycle_alert.owner_unsupported"
+    message: "Owner targets are not supported on incident lifecycle alerts. Use Slack, Microsoft Teams, email or webhook targets."
+    expression: "!this.targets.exists(t, has(t.owner))"
   };
 
   // Targets where alerts will be sent. At least one is required.

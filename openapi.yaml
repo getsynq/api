@@ -5577,7 +5577,7 @@ components:
             description: |
                 IncidentLifecycleAlert fires when an incident transitions into one of the
                  selected states. It takes no entity selection.
-                incident_lifecycle_alert.email_or_msteams_unsupported // Email and Microsoft Teams targets are not supported on incident lifecycle alerts. Use Slack or webhook targets.
+                incident_lifecycle_alert.owner_unsupported // Owner targets are not supported on incident lifecycle alerts. Use Slack, Microsoft Teams, email or webhook targets.
         synq.alerts.v2.IncidentLifecycleAlertSettings:
             type: object
             properties:
@@ -6139,6 +6139,10 @@ components:
                             Stable, opaque platform identifier of this entry, of the form
                              "contextentry-<uuid>". Output-only. Every call of this service also accepts
                              it as an id.
+                    content:
+                        title: content
+                        description: The content of the entry, in the format it was written in. Always set.
+                        $ref: '#/components/schemas/synq.contextentries.v1alpha.ContextEntryContent'
                     kind:
                         title: kind
                         description: Where a person sees the entry.
@@ -6196,16 +6200,14 @@ components:
                         markdown:
                             type: string
                             title: markdown
-                            description: The text, in Markdown.
+                            description: Superseded by `content.markdown`.
                       title: markdown
                       required:
                         - markdown
                     - properties:
                         prosemirrorDoc:
                             title: prosemirror_doc
-                            description: |-
-                                A ProseMirror document: its root node, with `type` "doc". No entry holds
-                                 a document yet, as a write with one is refused.
+                            description: Superseded by `content.prosemirror_doc`.
                             $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
                       title: prosemirror_doc
                       required:
@@ -6240,6 +6242,34 @@ components:
                 - STATE_FOUND
                 - STATE_NOT_FOUND
             description: The state of a column name.
+        synq.contextentries.v1alpha.ContextEntryContent:
+            type: object
+            oneOf:
+                - properties:
+                    markdown:
+                        type: string
+                        title: markdown
+                        maxLength: 4096
+                        minLength: 1
+                        description: The text, in Markdown, from 1 to 4096 characters.
+                  title: markdown
+                  required:
+                    - markdown
+                - properties:
+                    prosemirrorDoc:
+                        title: prosemirror_doc
+                        description: |-
+                            A ProseMirror document: its root node, with `type` "doc". Not accepted
+                             yet: a write with a document fails with INVALID_ARGUMENT, so no entry
+                             holds one.
+                        $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
+                  title: prosemirror_doc
+                  required:
+                    - prosemirrorDoc
+            additionalProperties: false
+            description: |-
+                The content of a context entry, in the format it was written in. Exactly
+                 one field is set.
         synq.contextentries.v1alpha.ContextEntryKind:
             type: string
             title: ContextEntryKind
@@ -6529,6 +6559,13 @@ components:
                             Opaque id of the entry. Accepts the bare UUID or the `entity_id` form
                              (`contextentry-<uuid>`). The same id updates the same entry, a new id
                              creates a new entry.
+                    content:
+                        title: content
+                        description: |-
+                            The content of the entry, in one format. Required when creating, here or
+                             in the fields it supersedes. Omit both to keep the existing content on
+                             update.
+                        $ref: '#/components/schemas/synq.contextentries.v1alpha.ContextEntryContent'
                     kind:
                         not:
                             enum:
@@ -6574,22 +6611,22 @@ components:
                             title: markdown
                             maxLength: 4096
                             minLength: 1
-                            description: The text, in Markdown.
+                            description: Superseded by `content.markdown`.
                       title: markdown
                       required:
                         - markdown
                     - properties:
                         prosemirrorDoc:
                             title: prosemirror_doc
-                            description: |-
-                                A ProseMirror document: its root node, with `type` "doc". Not accepted
-                                 yet: a write with a document fails with INVALID_ARGUMENT.
+                            description: Superseded by `content.prosemirror_doc`.
                             $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
                       title: prosemirror_doc
                       required:
                         - prosemirrorDoc
             title: UpsertContextEntryRequest
             additionalProperties: false
+            description: |
+                upsert_context_entry.content_in_one_form // send the content in `content` or in the fields it supersedes, not both
         synq.contextentries.v1alpha.UpsertContextEntryResponse:
             type: object
             properties:

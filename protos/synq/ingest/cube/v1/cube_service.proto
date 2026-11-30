@@ -131,6 +131,25 @@ message IngestSnapshotRequest {
   // view that is equal adds nothing. Each label must be in the list one time only.
   repeated SnapshotVariant variants = 13 [(buf.validate.field).repeated.max_items = 50];
 
+  // The model file of each cube and each view that the data model gives no file name, by the name
+  // of the cube or the view. The model export of Cube Cloud gives a private cube or view no file
+  // name. The caller can find it in the model files of its checkout.
+  //
+  // A file name is relative to the directory of the data model (`model_path`), as `fileName` of
+  // `/v1/meta`. Use `/` between the parts. A name that the data model or a variant does not have
+  // is ignored, and a file name of the data model always wins. Coalesce Quality puts the cube or
+  // the view in the folders of its file and links it to the file in the git repository. A cube or
+  // a view that is not in the map has no file name. Then Coalesce Quality looks for its file in
+  // the git integration that the Cube integration selects.
+  map<string, string> file_names = 14 [(buf.validate.field).map = {
+    keys: {
+      string: {min_len: 1}
+    }
+    values: {
+      string: {min_len: 1}
+    }
+  }];
+
   option (buf.validate.message).cel = {
     id: "cube.variants_unique"
     message: "Each variant must have its own label"

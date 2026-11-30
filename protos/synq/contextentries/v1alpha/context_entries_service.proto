@@ -121,24 +121,33 @@ service ContextEntriesService {
 }
 
 message UpsertContextEntryRequest {
+  option (buf.validate.message).cel = {
+    id: "upsert_context_entry.content_in_one_form"
+    message: "send the content in `content` or in the fields it supersedes, not both"
+    expression: "!has(this.content) || (!has(this.markdown) && !has(this.prosemirror_doc))"
+  };
+
   // Opaque id of the entry. Accepts the bare UUID or the `entity_id` form
   // (`contextentry-<uuid>`). The same id updates the same entry, a new id
   // creates a new entry.
   string id = 1 [(buf.validate.field).string.pattern = "^(contextentry-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
 
-  // The content of the entry, in one format. Required when creating. Omit to
-  // keep the existing content on update.
-  oneof content {
-    // The text, in Markdown.
+  // Superseded by `content`, which takes the same formats. Do not send both.
+  oneof legacy_content {
+    // Superseded by `content.markdown`.
     string markdown = 2 [(buf.validate.field).string = {
       min_len: 1
       max_len: 4096
     }];
 
-    // A ProseMirror document: its root node, with `type` "doc". Not accepted
-    // yet: a write with a document fails with INVALID_ARGUMENT.
+    // Superseded by `content.prosemirror_doc`.
     ProsemirrorNode prosemirror_doc = 9;
   }
+
+  // The content of the entry, in one format. Required when creating, here or
+  // in the fields it supersedes. Omit both to keep the existing content on
+  // update.
+  ContextEntryContent content = 10;
 
   // Where a person sees the entry. Required when creating.
   optional ContextEntryKind kind = 3 [(buf.validate.field).enum = {
