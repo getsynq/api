@@ -132,6 +132,8 @@ View entities such as tables, dashboards, and jobs, along with their metadata.
 | `GetFolderOf`<br/>_synq.entities.folders.v1.FoldersService_<br/>`POST /api/entities/folders/v1/folder-of`<br/>`GET /api/entities/folders/v1/folder-of` | Given entity ids, return the folder breadcrumb(s) each entity lives in — ordered root first, leaf (immediate parent) last. |
 | `ListMembers`<br/>_synq.entities.folders.v1.FoldersService_<br/>`POST /api/entities/folders/v1/members`<br/>`GET /api/entities/folders/v1/members` | List the entity ids contained in a folder, paginated. |
 | `GetImpact`<br/>_synq.entities.impact.v1.ImpactService_<br/>`POST /api/impact/v1` |  |
+| `BatchGetKnowledgePages`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/batch-get` | Read pages by id or by entity id. |
+| `ListKnowledgePages`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`GET /api/entities/knowledge-pages/v1alpha` | List the pages in the workspace, ordered by name. |
 | `BatchGetEntityMarks`<br/>_synq.entities.marks.v1alpha.EntityMarksService_<br/>`POST /api/entities/marks/v1alpha/batch-get` | Read the marks of entities. |
 | `GetDeprecationQuery`<br/>_synq.entities.marks.v1alpha.EntityMarksService_<br/>`GET /api/entities/marks/v1alpha/deprecation-query` | Read the deprecation query of the workspace. |
 | `ListEntitiesWithMark`<br/>_synq.entities.marks.v1alpha.EntityMarksService_<br/>`POST /api/entities/marks/v1alpha/entities-with-mark` | List the entities that carry a mark, for example to show only the certified tables. |
@@ -821,6 +823,8 @@ Use any read-only MCP (Model Context Protocol) tool, including tools added in th
 | `GetFolderOf`<br/>_synq.entities.folders.v1.FoldersService_<br/>`POST /api/entities/folders/v1/folder-of`<br/>`GET /api/entities/folders/v1/folder-of` | Given entity ids, return the folder breadcrumb(s) each entity lives in — ordered root first, leaf (immediate parent) last. |
 | `ListMembers`<br/>_synq.entities.folders.v1.FoldersService_<br/>`POST /api/entities/folders/v1/members`<br/>`GET /api/entities/folders/v1/members` | List the entity ids contained in a folder, paginated. |
 | `GetImpact`<br/>_synq.entities.impact.v1.ImpactService_<br/>`POST /api/impact/v1` |  |
+| `BatchGetKnowledgePages`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/batch-get` | Read pages by id or by entity id. |
+| `ListKnowledgePages`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`GET /api/entities/knowledge-pages/v1alpha` | List the pages in the workspace, ordered by name. |
 | `BatchGetFoldNodes`<br/>_synq.entities.lineage.folds.v1alpha.LineageFoldsService_<br/>`POST /api/lineage/folds/v1alpha/nodes/batch-get` | Read fold nodes by entity id: which fold a node in a lineage response stands for, and which entities it showed. |
 | `BatchGetFolds`<br/>_synq.entities.lineage.folds.v1alpha.LineageFoldsService_<br/>`POST /api/lineage/folds/v1alpha/batch-get` | Read folds by id. |
 | `ListFolds`<br/>_synq.entities.lineage.folds.v1alpha.LineageFoldsService_<br/>`GET /api/lineage/folds/v1alpha` | List the ids of every fold in the workspace, switched off ones included, oldest first. |
@@ -942,6 +946,8 @@ Use any write MCP (Model Context Protocol) tool, including tools added in the fu
 | `UpsertRelationships`<br/>_synq.entities.custom.v1.RelationshipsService_<br/>`POST /api/entities/custom/v1/relationships` | Create or update relationships between entities. |
 | `DeleteType`<br/>_synq.entities.custom.v1.TypesService_<br/>`DELETE /api/entities/custom/v1/types` | Delete a custom entity type by its `type_id`. |
 | `UpsertType`<br/>_synq.entities.custom.v1.TypesService_<br/>`POST /api/entities/custom/v1/types` | Create or update a custom entity type. |
+| `DeleteKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/{id}/delete` | Delete a page. |
+| `UpsertKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha` | Create a page, or change the page with this id. |
 | `CertifyEntities`<br/>_synq.entities.marks.v1alpha.EntityMarksService_<br/>`POST /api/entities/marks/v1alpha/certify` | Certify entities. |
 | `DeprecateEntities`<br/>_synq.entities.marks.v1alpha.EntityMarksService_<br/>`POST /api/entities/marks/v1alpha/deprecate` | Deprecate entities one by one. |
 | `RemoveCertifications`<br/>_synq.entities.marks.v1alpha.EntityMarksService_<br/>`POST /api/entities/marks/v1alpha/remove-certifications` | Remove the certified mark of entities, from every member of their identity groups. |
@@ -1264,6 +1270,8 @@ View the announcements, descriptions and guidance that people attach to entities
 | `BatchGetContextEntries`<br/>_synq.contextentries.v1alpha.ContextEntriesService_<br/>`POST /api/context-entries/v1alpha/batch-get` | Fetch context entries by id. |
 | `BatchGetEntityContextEntries`<br/>_synq.contextentries.v1alpha.ContextEntriesService_<br/>`POST /api/context-entries/v1alpha/entities` | For each entity, list the context entries that apply to it now. |
 | `ListContextEntries`<br/>_synq.contextentries.v1alpha.ContextEntriesService_<br/>`GET /api/context-entries/v1alpha` | List the context entries of the workspace, most recently changed first. |
+| `BatchGetKnowledgePages`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/batch-get` | Read pages by id or by entity id. |
+| `ListKnowledgePages`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`GET /api/entities/knowledge-pages/v1alpha` | List the pages in the workspace, ordered by name. |
 
 ## Manage Context Entries
 
@@ -1275,6 +1283,8 @@ Create, change and delete the announcements, descriptions and guidance attached 
 | ------ | ----------- |
 | `DeleteContextEntry`<br/>_synq.contextentries.v1alpha.ContextEntriesService_<br/>`POST /api/context-entries/v1alpha/delete` | Delete a context entry. |
 | `UpsertContextEntry`<br/>_synq.contextentries.v1alpha.ContextEntriesService_<br/>`POST /api/context-entries/v1alpha` | Create or update a context entry. |
+| `DeleteKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/{id}/delete` | Delete a page. |
+| `UpsertKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha` | Create a page, or change the page with this id. |
 
 ## Endpoint reference
 
@@ -1489,6 +1499,10 @@ Every public API method that a client or token can call, and the scopes that all
 | `GetFolderOf`<br/>_synq.entities.folders.v1.FoldersService_<br/>`POST /api/entities/folders/v1/folder-of`<br/>`GET /api/entities/folders/v1/folder-of` | `SCOPE_FOLDERS_READ`<br/>`SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `ListMembers`<br/>_synq.entities.folders.v1.FoldersService_<br/>`POST /api/entities/folders/v1/members`<br/>`GET /api/entities/folders/v1/members` | `SCOPE_FOLDERS_READ`<br/>`SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `GetImpact`<br/>_synq.entities.impact.v1.ImpactService_<br/>`POST /api/impact/v1` | `SCOPE_ENTITY_READ`<br/>`SCOPE_LINEAGE_READ`<br/>`SCOPE_MCP_READ` |
+| `BatchGetKnowledgePages`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/batch-get` | `SCOPE_ENTITY_READ`<br/>`SCOPE_CONTEXT_ENTRIES_READ`<br/>`SCOPE_MCP_READ` |
+| `DeleteKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/{id}/delete` | `SCOPE_CONTEXT_ENTRIES_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `ListKnowledgePages`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`GET /api/entities/knowledge-pages/v1alpha` | `SCOPE_ENTITY_READ`<br/>`SCOPE_CONTEXT_ENTRIES_READ`<br/>`SCOPE_MCP_READ` |
+| `UpsertKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha` | `SCOPE_CONTEXT_ENTRIES_EDIT`<br/>`SCOPE_MCP_WRITE` |
 | `BatchGetFoldNodes`<br/>_synq.entities.lineage.folds.v1alpha.LineageFoldsService_<br/>`POST /api/lineage/folds/v1alpha/nodes/batch-get` | `SCOPE_LINEAGE_READ`<br/>`SCOPE_MCP_READ` |
 | `BatchGetFolds`<br/>_synq.entities.lineage.folds.v1alpha.LineageFoldsService_<br/>`POST /api/lineage/folds/v1alpha/batch-get` | `SCOPE_LINEAGE_READ`<br/>`SCOPE_MCP_READ` |
 | `CreateFold`<br/>_synq.entities.lineage.folds.v1alpha.LineageFoldsService_<br/>`POST /api/lineage/folds/v1alpha` | `SCOPE_LINEAGE_EDIT` |

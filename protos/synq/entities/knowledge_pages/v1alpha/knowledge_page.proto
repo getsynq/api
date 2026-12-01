@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package synq.entities.knowledge_pages.v1alpha;
+
+import "google/protobuf/timestamp.proto";
+import "synq/issues/actor/v1/actor.proto";
+
+option go_package = "github.com/getsynq/api/entities/knowledge_pages/v1alpha";
+
+// KnowledgePage is a page of knowledge written by people in the workspace, such
+// as the definition of a business term or how a team works.
+//
+// A page carries only its name. Its body is written separately, linked to the
+// page's `entity_id`.
+message KnowledgePage {
+  // Id of the page, a UUID chosen by the caller when the page is created.
+  string id = 1;
+
+  // Entity id of the page. Link the page's body to it, and pass it as an id to
+  // the RPCs of `KnowledgePagesService`. Opaque, do not build or parse it.
+  // Output only.
+  string entity_id = 2;
+
+  // Name of the page, for example "Active customer".
+  string name = 3;
+
+  // Entity tag for optimistic concurrency: pass it back on a change to guard
+  // against overwriting a concurrent one. Opaque, do not parse. Output only.
+  string etag = 4;
+
+  // When the page was created. Output only.
+  google.protobuf.Timestamp created_at = 5;
+
+  // When the page was last changed. Output only.
+  google.protobuf.Timestamp updated_at = 6;
+
+  // Who created the page. Absent when it cannot be attributed to a person.
+  // Output only.
+  synq.issues.actor.v1.Actor created_by = 7;
+
+  // Who last changed the page. Absent when it cannot be attributed to a
+  // person. Output only.
+  synq.issues.actor.v1.Actor updated_by = 8;
+}

@@ -51,6 +51,10 @@ enum TriageFailureCategory {
   // Scout is not enabled for this workspace, so no triage can run until an
   // administrator configures it
   TRIAGE_FAILURE_CATEGORY_NOT_CONFIGURED = 8;
+  // The workspace's region serves AI models only through a global endpoint,
+  // which can process requests outside the region. No triage can run until an
+  // administrator allows global processing in the Scout settings.
+  TRIAGE_FAILURE_CATEGORY_GLOBAL_PROCESSING_REQUIRED = 9;
 }
 
 // IssueTriageState represents the current state of an issue in the SRE agent's investigation workflow.

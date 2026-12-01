@@ -3918,6 +3918,7 @@ components:
                 - TRIAGE_FAILURE_CATEGORY_RESOURCE_NOT_FOUND
                 - TRIAGE_FAILURE_CATEGORY_INTERNAL
                 - TRIAGE_FAILURE_CATEGORY_NOT_CONFIGURED
+                - TRIAGE_FAILURE_CATEGORY_GLOBAL_PROCESSING_REQUIRED
             description: |-
                 TriageFailureCategory classifies why a triage attempt failed.
                  The frontend can use this to render appropriate user-facing messages and actions.
@@ -17491,6 +17492,176 @@ components:
                     items:
                         $ref: '#/components/schemas/synq.entities.impact.v1.ImpactedEntityGroup'
             title: ImpactedOwner
+            additionalProperties: false
+        synq.entities.knowledge_pages.v1alpha.BatchGetKnowledgePagesRequest:
+            type: object
+            properties:
+                ids:
+                    type: array
+                    items:
+                        type: string
+                        pattern: ^(knowledgepage-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                        maxItems: 200
+                        minItems: 1
+                        uniqueItems: true
+                    maxItems: 200
+                    minItems: 1
+                    uniqueItems: true
+                    description: 'Ids of the pages to read: UUIDs, or the pages'' `entity_id`s, at most 200.'
+            title: BatchGetKnowledgePagesRequest
+            additionalProperties: false
+        synq.entities.knowledge_pages.v1alpha.BatchGetKnowledgePagesResponse:
+            type: object
+            properties:
+                pages:
+                    type: object
+                    additionalProperties:
+                        title: value
+                        $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.KnowledgePage'
+                    description: Pages keyed by the id as the request gave it.
+            title: BatchGetKnowledgePagesResponse
+            additionalProperties: false
+        synq.entities.knowledge_pages.v1alpha.BatchGetKnowledgePagesResponse.PagesEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.KnowledgePage'
+            title: PagesEntry
+            additionalProperties: false
+        synq.entities.knowledge_pages.v1alpha.DeleteKnowledgePageRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    pattern: ^(knowledgepage-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                    description: 'Id of the page: a UUID, or the page''s `entity_id`.'
+                etag:
+                    type: string
+                    maxLength: 200
+                    description: |-
+                        When set, the delete is refused with ABORTED if the page changed since
+                         this etag was read.
+                    nullable: true
+                actor:
+                    description: |-
+                        Who is making the change. Optional: the identity is completed from the
+                         calling credentials.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: DeleteKnowledgePageRequest
+            additionalProperties: false
+        synq.entities.knowledge_pages.v1alpha.DeleteKnowledgePageResponse:
+            type: object
+            title: DeleteKnowledgePageResponse
+            additionalProperties: false
+            description: 'Empty: a delete returns nothing.'
+        synq.entities.knowledge_pages.v1alpha.KnowledgePage:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Id of the page, a UUID chosen by the caller when the page is created.
+                entityId:
+                    type: string
+                    description: |-
+                        Entity id of the page. Link the page's body to it, and pass it as an id to
+                         the RPCs of `KnowledgePagesService`. Opaque, do not build or parse it.
+                         Output only.
+                name:
+                    type: string
+                    description: Name of the page, for example "Active customer".
+                etag:
+                    type: string
+                    description: |-
+                        Entity tag for optimistic concurrency: pass it back on a change to guard
+                         against overwriting a concurrent one. Opaque, do not parse. Output only.
+                createdAt:
+                    description: When the page was created. Output only.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                updatedAt:
+                    description: When the page was last changed. Output only.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                createdBy:
+                    description: |-
+                        Who created the page. Absent when it cannot be attributed to a person.
+                         Output only.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                updatedBy:
+                    description: |-
+                        Who last changed the page. Absent when it cannot be attributed to a
+                         person. Output only.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: KnowledgePage
+            additionalProperties: false
+            description: |-
+                KnowledgePage is a page of knowledge written by people in the workspace, such
+                 as the definition of a business term or how a team works.
+
+                 A page carries only its name. Its body is written separately, linked to the
+                 page's `entity_id`.
+        synq.entities.knowledge_pages.v1alpha.ListKnowledgePagesRequest:
+            type: object
+            properties:
+                pagination:
+                    description: Pages of 100 pages when `page_size` is not set, and at most 500.
+                    $ref: '#/components/schemas/synq.v1.Pagination'
+            title: ListKnowledgePagesRequest
+            additionalProperties: false
+        synq.entities.knowledge_pages.v1alpha.ListKnowledgePagesResponse:
+            type: object
+            properties:
+                pages:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.KnowledgePage'
+                    description: The pages, ordered by name.
+                pageInfo:
+                    description: |-
+                        Pass `page_info.last_id` as `pagination.cursor` to read the next pages.
+                         Empty on the last page.
+                    $ref: '#/components/schemas/synq.v1.PageInfo'
+            title: ListKnowledgePagesResponse
+            additionalProperties: false
+        synq.entities.knowledge_pages.v1alpha.UpsertKnowledgePageRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    pattern: ^(knowledgepage-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                    description: 'Id of the page: a UUID, or the page''s `entity_id`.'
+                name:
+                    type: string
+                    maxLength: 200
+                    minLength: 1
+                    description: |-
+                        Name of the page. Required to create a page, or to bring back a deleted
+                         one. When not set on a change, the page keeps its name.
+                    nullable: true
+                etag:
+                    type: string
+                    maxLength: 200
+                    description: |-
+                        When set, the change is refused with ABORTED if the page changed since
+                         this etag was read, and with NOT_FOUND if the page does not exist. Leave it
+                         empty to create a page.
+                    nullable: true
+                actor:
+                    description: |-
+                        Who is making the change. Optional: the identity is completed from the
+                         calling credentials. Set it to attribute the change to a person.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: UpsertKnowledgePageRequest
+            additionalProperties: false
+        synq.entities.knowledge_pages.v1alpha.UpsertKnowledgePageResponse:
+            type: object
+            properties:
+                page:
+                    description: |-
+                        The page as stored, with its new etag. When the request changed nothing,
+                         the page and its etag are as they were.
+                    $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.KnowledgePage'
+            title: UpsertKnowledgePageResponse
             additionalProperties: false
         synq.entities.lineage.folds.v1alpha.BatchGetFoldNodesRequest:
             type: object
@@ -50199,6 +50370,133 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.entities.folders.v1.ListMembersResponse'
+    /api/entities/knowledge-pages/v1alpha:
+        get:
+            tags:
+                - synq.entities.knowledge_pages.v1alpha.KnowledgePagesService
+            summary: ListKnowledgePages
+            description: List the pages in the workspace, ordered by name.
+            operationId: synq.entities.knowledge_pages.v1alpha.KnowledgePagesService.ListKnowledgePages
+            parameters:
+                - name: pagination.cursor
+                  in: query
+                  description: |-
+                    Opaque cursor token for the next page of results. If not provided, returns the first page.
+                     This is an encoded token that should be passed as-is from the previous PageInfo.last_id.
+                  schema:
+                    type: string
+                    title: cursor
+                    description: |-
+                        Opaque cursor token for the next page of results. If not provided, returns the first page.
+                         This is an encoded token that should be passed as-is from the previous PageInfo.last_id.
+                - name: pagination.pageSize
+                  in: query
+                  description: Maximum number of items to return in a single page. If not provided, defaults vary per API.
+                  schema:
+                    type: integer
+                    title: page_size
+                    minimum: 0
+                    format: int32
+                    description: Maximum number of items to return in a single page. If not provided, defaults vary per API.
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.ListKnowledgePagesResponse'
+        post:
+            tags:
+                - synq.entities.knowledge_pages.v1alpha.KnowledgePagesService
+            summary: UpsertKnowledgePage
+            description: |-
+                Create a page, or change the page with this id. A field that is set is
+                 written, and a field that is not set keeps its value. Repeating the same
+                 request is harmless. A page deleted earlier comes back under its id.
+            operationId: synq.entities.knowledge_pages.v1alpha.KnowledgePagesService.UpsertKnowledgePage
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.UpsertKnowledgePageRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.UpsertKnowledgePageResponse'
+    /api/entities/knowledge-pages/v1alpha/batch-get:
+        post:
+            tags:
+                - synq.entities.knowledge_pages.v1alpha.KnowledgePagesService
+            summary: BatchGetKnowledgePages
+            description: |-
+                Read pages by id or by entity id. An id with no page is absent from the
+                 response.
+            operationId: synq.entities.knowledge_pages.v1alpha.KnowledgePagesService.BatchGetKnowledgePages
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.BatchGetKnowledgePagesRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.BatchGetKnowledgePagesResponse'
+    /api/entities/knowledge-pages/v1alpha/{id}/delete:
+        post:
+            tags:
+                - synq.entities.knowledge_pages.v1alpha.KnowledgePagesService
+            summary: DeleteKnowledgePage
+            description: |-
+                Delete a page. Deleting a page that does not exist succeeds. The texts
+                 linked to the page are not deleted.
+            operationId: synq.entities.knowledge_pages.v1alpha.KnowledgePagesService.DeleteKnowledgePage
+            parameters:
+                - name: id
+                  in: path
+                  description: 'Id of the page: a UUID, or the page''s `entity_id`.'
+                  required: true
+                  schema:
+                    type: string
+                    title: id
+                    pattern: ^(knowledgepage-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                    description: 'Id of the page: a UUID, or the page''s `entity_id`.'
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                etag:
+                                    type: string
+                                    title: etag
+                                    maxLength: 200
+                                    description: |-
+                                        When set, the delete is refused with ABORTED if the page changed since
+                                         this etag was read.
+                                    nullable: true
+                                actor:
+                                    description: |-
+                                        Who is making the change. Optional: the identity is completed from the
+                                         calling credentials.
+                                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                            title: DeleteKnowledgePageRequest
+                            additionalProperties: false
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.DeleteKnowledgePageResponse'
     /api/entities/marks/v1alpha/batch-get:
         post:
             tags:
@@ -66545,6 +66843,17 @@ tags:
          placed directly in the folder. Set `deep = true` (or raise `Browse.depth`) to
          recurse into sub-folders.
     - name: synq.entities.impact.v1.ImpactService
+    - name: synq.entities.knowledge_pages.v1alpha.KnowledgePagesService
+      description: |-
+        KnowledgePagesService manages the knowledge pages of a workspace. See
+         `KnowledgePage`.
+
+         Page ids are UUIDs chosen by the caller, so a retried write converges on the
+         same page instead of making a second one. Every id field also accepts the
+         page's `entity_id`, as search and mentions return it. Pass the `etag` you
+         last read on a change to guard against overwriting a concurrent edit.
+
+         This API is in alpha: its shape may change without notice.
     - name: synq.entities.lineage.folds.v1alpha.LineageFoldsService
       description: |-
         LineageFoldsService manages the lineage folds of a workspace: rules that show
