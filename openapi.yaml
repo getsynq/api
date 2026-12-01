@@ -24382,6 +24382,7 @@ components:
                 - ENTITY_TYPE_SNOWFLAKE_WAREHOUSE
                 - ENTITY_TYPE_SNOWFLAKE_PIPE
                 - ENTITY_TYPE_SNOWFLAKE_CORTEX_SEARCH_SERVICE
+                - ENTITY_TYPE_SNOWFLAKE_DATA_METRIC_FUNCTION
                 - ENTITY_TYPE_REDSHIFT_TABLE
                 - ENTITY_TYPE_REDSHIFT_VIEW
                 - ENTITY_TYPE_REDSHIFT_PROCEDURE
@@ -24584,6 +24585,7 @@ components:
                 - EXECUTION_TYPE_SNOWFLAKE_QUERY_LOG_DROP_TASK
                 - EXECUTION_TYPE_SNOWFLAKE_TASK_EXECUTION
                 - EXECUTION_TYPE_SNOWFLAKE_TASK_GROUP_EXECUTION
+                - EXECUTION_TYPE_SNOWFLAKE_DATA_METRIC_RESULT
                 - EXECUTION_TYPE_REDSHIFT_QUERY_LOG
                 - EXECUTION_TYPE_DATAHUB_DATA_PROCESS_INSTANCE
                 - EXECUTION_TYPE_DATAHUB_USAGE_REPORT
@@ -29928,6 +29930,13 @@ components:
                         description: |-
                             Read table row counts, sizes and last change times from ACCOUNT_USAGE. Freshness is then up
                              to three hours late.
+                        nullable: true
+                    fetchDataMetricFunctions:
+                        type: boolean
+                        title: fetch_data_metric_functions
+                        description: |-
+                            Read the data metric functions on the tables in scope as checks, and their results as runs
+                             (Enterprise edition or higher).
                         nullable: true
                 - oneOf:
                     - properties:

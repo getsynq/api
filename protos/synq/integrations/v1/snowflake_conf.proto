@@ -58,6 +58,9 @@ message SnowflakeCloudConf {
   // Read table row counts, sizes and last change times from ACCOUNT_USAGE. Freshness is then up
   // to three hours late.
   optional bool table_metrics_from_account_usage = 20;
+  // Read the data metric functions on the tables in scope as checks, and their results as runs
+  // (Enterprise edition or higher).
+  optional bool fetch_data_metric_functions = 21;
 }
 
 // Snowflake key-pair authentication.
