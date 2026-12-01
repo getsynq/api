@@ -646,6 +646,7 @@ View data products and their contents.
 | `Get`<br/>_synq.dataproducts.v1.DataproductsService_<br/>`POST /api/dataproducts/v1/get` | Get multiple dataproducts by their identifiers. |
 | `List`<br/>_synq.dataproducts.v1.DataproductsService_<br/>`GET /api/dataproducts/v1` | List all the dataproducts in the current scope. |
 | `BatchGet`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`POST /api/dataproducts/v2/batch-get` | Fetch multiple data products by id. |
+| `GetLineage`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`POST /api/dataproducts/v2/lineage` | Read the lineage of a data product: the data products and the assets upstream and downstream of its assets. |
 | `List`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`GET /api/dataproducts/v2` | List the data products in the workspace, paginated. |
 | `ListMembers`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`GET /api/dataproducts/v2/{id}/members` | List the assets that currently belong to a data product, resolved from its definition and returned as opaque entity ids. |
 | `BatchGetEntityOverlays`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/by-id` | For each entity, list every overlay that claims it. |
@@ -772,6 +773,7 @@ Use any read-only MCP (Model Context Protocol) tool, including tools added in th
 | `Get`<br/>_synq.dataproducts.v1.DataproductsService_<br/>`POST /api/dataproducts/v1/get` | Get multiple dataproducts by their identifiers. |
 | `List`<br/>_synq.dataproducts.v1.DataproductsService_<br/>`GET /api/dataproducts/v1` | List all the dataproducts in the current scope. |
 | `BatchGet`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`POST /api/dataproducts/v2/batch-get` | Fetch multiple data products by id. |
+| `GetLineage`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`POST /api/dataproducts/v2/lineage` | Read the lineage of a data product: the data products and the assets upstream and downstream of its assets. |
 | `List`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`GET /api/dataproducts/v2` | List the data products in the workspace, paginated. |
 | `ListMembers`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`GET /api/dataproducts/v2/{id}/members` | List the assets that currently belong to a data product, resolved from its definition and returned as opaque entity ids. |
 | `BatchGet`<br/>_synq.domains.v2.DomainsService_<br/>`POST /api/domains/v2/batch-get` | Fetch multiple domains by id. |
@@ -1394,6 +1396,7 @@ Every public API method that a client or token can call, and the scopes that all
 | `UpsertDefinitionPart`<br/>_synq.dataproducts.v1.DataproductsService_<br/>`POST /api/dataproducts/v1/definition/part` | `SCOPE_DATAPRODUCT_EDIT` |
 | `BatchGet`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`POST /api/dataproducts/v2/batch-get` | `SCOPE_DATAPRODUCT_READ`<br/>`SCOPE_MCP_READ` |
 | `Delete`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`POST /api/dataproducts/v2/delete` | `SCOPE_DATAPRODUCT_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `GetLineage`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`POST /api/dataproducts/v2/lineage` | `SCOPE_DATAPRODUCT_READ`<br/>`SCOPE_MCP_READ` |
 | `List`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`GET /api/dataproducts/v2` | `SCOPE_DATAPRODUCT_READ`<br/>`SCOPE_MCP_READ` |
 | `ListMembers`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`GET /api/dataproducts/v2/{id}/members` | `SCOPE_DATAPRODUCT_READ`<br/>`SCOPE_MCP_READ` |
 | `RemoveDefinitionPart`<br/>_synq.dataproducts.v2.DataproductsService_<br/>`DELETE /api/dataproducts/v2/{id}/definition/parts/{part_id}` | `SCOPE_DATAPRODUCT_EDIT` |

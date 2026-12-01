@@ -50,14 +50,14 @@ message ContextEntry {
   // it as an id.
   string entity_id = 2;
 
-  // Superseded by `content`, which holds the same content. Still filled on
-  // every read, until it is removed.
+  // Deprecated: read `content`, which holds the same content. Filled on every
+  // read until it is removed.
   oneof legacy_content {
-    // Superseded by `content.markdown`.
-    string markdown = 3;
+    // Deprecated: read `content.markdown`.
+    string markdown = 3 [deprecated = true];
 
-    // Superseded by `content.prosemirror_doc`.
-    ProsemirrorNode prosemirror_doc = 14;
+    // Deprecated: read `content.prosemirror_doc`.
+    ProsemirrorNode prosemirror_doc = 14 [deprecated = true];
   }
 
   // The content of the entry, in the format it was written in. Always set.

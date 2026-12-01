@@ -123,7 +123,7 @@ service ContextEntriesService {
 message UpsertContextEntryRequest {
   option (buf.validate.message).cel = {
     id: "upsert_context_entry.content_in_one_form"
-    message: "send the content in `content` or in the fields it supersedes, not both"
+    message: "send the content in `content` or in the deprecated fields, not both"
     expression: "!has(this.content) || (!has(this.markdown) && !has(this.prosemirror_doc))"
   };
 
@@ -132,21 +132,24 @@ message UpsertContextEntryRequest {
   // creates a new entry.
   string id = 1 [(buf.validate.field).string.pattern = "^(contextentry-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
 
-  // Superseded by `content`, which takes the same formats. Do not send both.
+  // Deprecated: send `content`, which takes the same formats. Do not send
+  // both.
   oneof legacy_content {
-    // Superseded by `content.markdown`.
-    string markdown = 2 [(buf.validate.field).string = {
-      min_len: 1
-      max_len: 4096
-    }];
+    // Deprecated: send `content.markdown`.
+    string markdown = 2 [
+      deprecated = true,
+      (buf.validate.field).string = {
+        min_len: 1
+        max_len: 4096
+      }
+    ];
 
-    // Superseded by `content.prosemirror_doc`.
-    ProsemirrorNode prosemirror_doc = 9;
+    // Deprecated: send `content.prosemirror_doc`.
+    ProsemirrorNode prosemirror_doc = 9 [deprecated = true];
   }
 
   // The content of the entry, in one format. Required when creating, here or
-  // in the fields it supersedes. Omit both to keep the existing content on
-  // update.
+  // in the deprecated fields. Omit both to keep the existing content on update.
   ContextEntryContent content = 10;
 
   // Where a person sees the entry. Required when creating.

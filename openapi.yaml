@@ -6201,14 +6201,16 @@ components:
                         markdown:
                             type: string
                             title: markdown
-                            description: Superseded by `content.markdown`.
+                            description: 'Deprecated: read `content.markdown`.'
+                            deprecated: true
                       title: markdown
                       required:
                         - markdown
                     - properties:
                         prosemirrorDoc:
                             title: prosemirror_doc
-                            description: Superseded by `content.prosemirror_doc`.
+                            description: 'Deprecated: read `content.prosemirror_doc`.'
+                            deprecated: true
                             $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
                       title: prosemirror_doc
                       required:
@@ -6564,8 +6566,7 @@ components:
                         title: content
                         description: |-
                             The content of the entry, in one format. Required when creating, here or
-                             in the fields it supersedes. Omit both to keep the existing content on
-                             update.
+                             in the deprecated fields. Omit both to keep the existing content on update.
                         $ref: '#/components/schemas/synq.contextentries.v1alpha.ContextEntryContent'
                     kind:
                         not:
@@ -6612,14 +6613,16 @@ components:
                             title: markdown
                             maxLength: 4096
                             minLength: 1
-                            description: Superseded by `content.markdown`.
+                            description: 'Deprecated: send `content.markdown`.'
+                            deprecated: true
                       title: markdown
                       required:
                         - markdown
                     - properties:
                         prosemirrorDoc:
                             title: prosemirror_doc
-                            description: Superseded by `content.prosemirror_doc`.
+                            description: 'Deprecated: send `content.prosemirror_doc`.'
+                            deprecated: true
                             $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
                       title: prosemirror_doc
                       required:
@@ -6627,7 +6630,7 @@ components:
             title: UpsertContextEntryRequest
             additionalProperties: false
             description: |
-                upsert_context_entry.content_in_one_form // send the content in `content` or in the fields it supersedes, not both
+                upsert_context_entry.content_in_one_form // send the content in `content` or in the deprecated fields, not both
         synq.contextentries.v1alpha.UpsertContextEntryResponse:
             type: object
             properties:
@@ -9748,6 +9751,56 @@ components:
             type: object
             title: DeleteResponse
             additionalProperties: false
+        synq.dataproducts.v2.GetLineageRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    pattern: ^(dataproduct-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                    description: |-
+                        Id of the product. Accepts the bare UUID or the `dataproduct-<uuid>`
+                         entity_id form (the prefix is stripped server-side).
+            title: GetLineageRequest
+            additionalProperties: false
+        synq.dataproducts.v2.GetLineageResponse:
+            type: object
+            properties:
+                upstreamDataproductIds:
+                    type: array
+                    items:
+                        type: string
+                    description: Ids of the products upstream of the product, as `Dataproduct.id`. Sorted.
+                downstreamDataproductIds:
+                    type: array
+                    items:
+                        type: string
+                    description: Ids of the products downstream of the product, as `Dataproduct.id`. Sorted.
+                upstreamAssets:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.dataproducts.v2.LineageAsset'
+                    description: The assets upstream of the product, sorted by their first entity id.
+                downstreamAssets:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.dataproducts.v2.LineageAsset'
+                    description: The assets downstream of the product, sorted by their first entity id.
+            title: GetLineageResponse
+            additionalProperties: false
+        synq.dataproducts.v2.LineageAsset:
+            type: object
+            properties:
+                entityIds:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        The opaque entity ids of the asset. An asset can have several, for example
+                         a warehouse table and the transformation model that builds it. The first id
+                         is the one nearest to the product. Pass any of them to the entities APIs.
+            title: LineageAsset
+            additionalProperties: false
+            description: One asset in the lineage of a product.
         synq.dataproducts.v2.ListMembersRequest:
             type: object
             properties:
@@ -44496,6 +44549,42 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.dataproducts.v2.DeleteResponse'
+    /api/dataproducts/v2/lineage:
+        post:
+            tags:
+                - synq.dataproducts.v2.DataproductsService
+            summary: GetLineage
+            description: |-
+                Read the lineage of a data product: the data products and the assets
+                 upstream and downstream of its assets. A product is upstream if one of its
+                 assets is upstream of an asset of this product, and downstream in the same
+                 way. One call returns both directions, the products and the assets.
+
+                 The lineage is the lineage graph of the app: how data flows between tables,
+                 models and dashboards. A test or a check in a product adds no lineage, so a
+                 test that reads a table of another product does not connect the two
+                 products.
+
+                 The product itself is never in the product lists. An asset of the product
+                 that is upstream or downstream of another of its assets is not in the asset
+                 lists either. A product or an asset can be in both directions.
+
+                 Membership is resolved when you call, as `ListMembers` does. Turn a product
+                 id into its title with `BatchGet`.
+            operationId: synq.dataproducts.v2.DataproductsService.GetLineage
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.dataproducts.v2.GetLineageRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.dataproducts.v2.GetLineageResponse'
     /api/dataproducts/v2/{id}/definition:
         put:
             tags:

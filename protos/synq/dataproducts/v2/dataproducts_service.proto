@@ -139,6 +139,37 @@ service DataproductsService {
     };
     option (google.api.http) = {get: "/api/dataproducts/v2/{id}/members"};
   }
+
+  // Read the lineage of a data product: the data products and the assets
+  // upstream and downstream of its assets. A product is upstream if one of its
+  // assets is upstream of an asset of this product, and downstream in the same
+  // way. One call returns both directions, the products and the assets.
+  //
+  // The lineage is the lineage graph of the app: how data flows between tables,
+  // models and dashboards. A test or a check in a product adds no lineage, so a
+  // test that reads a table of another product does not connect the two
+  // products.
+  //
+  // The product itself is never in the product lists. An asset of the product
+  // that is upstream or downstream of another of its assets is not in the asset
+  // lists either. A product or an asset can be in both directions.
+  //
+  // Membership is resolved when you call, as `ListMembers` does. Turn a product
+  // id into its title with `BatchGet`.
+  rpc GetLineage(GetLineageRequest) returns (GetLineageResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_DATAPRODUCT_READ,
+        SCOPE_SRE_AGENT,
+        SCOPE_MCP_READ
+      ]
+    };
+    option (google.api.http) = {
+      post: "/api/dataproducts/v2/lineage"
+      body: "*"
+    };
+  }
 }
 
 message UpsertRequest {
@@ -310,4 +341,29 @@ message ListMembersResponse {
   repeated string entity_ids = 1;
   // Pagination cursor for the next page.
   synq.v1.PageInfo page_info = 2;
+}
+
+message GetLineageRequest {
+  // Id of the product. Accepts the bare UUID or the `dataproduct-<uuid>`
+  // entity_id form (the prefix is stripped server-side).
+  string id = 1 [(buf.validate.field).string.pattern = "^(dataproduct-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
+}
+
+// One asset in the lineage of a product.
+message LineageAsset {
+  // The opaque entity ids of the asset. An asset can have several, for example
+  // a warehouse table and the transformation model that builds it. The first id
+  // is the one nearest to the product. Pass any of them to the entities APIs.
+  repeated string entity_ids = 1;
+}
+
+message GetLineageResponse {
+  // Ids of the products upstream of the product, as `Dataproduct.id`. Sorted.
+  repeated string upstream_dataproduct_ids = 1;
+  // Ids of the products downstream of the product, as `Dataproduct.id`. Sorted.
+  repeated string downstream_dataproduct_ids = 2;
+  // The assets upstream of the product, sorted by their first entity id.
+  repeated LineageAsset upstream_assets = 3;
+  // The assets downstream of the product, sorted by their first entity id.
+  repeated LineageAsset downstream_assets = 4;
 }
