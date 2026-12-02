@@ -29938,6 +29938,14 @@ components:
                             Read the data metric functions on the tables in scope as checks, and their results as runs
                              (Enterprise edition or higher).
                         nullable: true
+                    dataMetricFunctionsFromInformationSchema:
+                        type: boolean
+                        title: data_metric_functions_from_information_schema
+                        description: |-
+                            With fetch_data_metric_functions, also read the data metric functions of each database the
+                             role holds a privilege on from its INFORMATION_SCHEMA, so a change shows on the next catalog
+                             refresh and not up to three hours late. The catalog refresh takes longer.
+                        nullable: true
                 - oneOf:
                     - properties:
                         keyPair:
