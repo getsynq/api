@@ -1,0 +1,149 @@
+syntax = "proto3";
+
+package synq.descriptionedits.v1alpha;
+
+import "google/protobuf/timestamp.proto";
+import "synq/entities/v1/identifier.proto";
+import "synq/issues/actor/v1/actor.proto";
+
+option go_package = "github.com/getsynq/api/descriptionedits/v1alpha";
+
+// Where a description edit stands.
+//
+// An edit is open while it is `PENDING`, `REFUSED` or `FAILED`. A table or a
+// column has at most one open edit. The other states are final.
+enum DescriptionEditState {
+  DESCRIPTION_EDIT_STATE_UNSPECIFIED = 0;
+  // Saved, and waiting to be written to the source. It stays pending until
+  // Coalesce Quality writes it.
+  DESCRIPTION_EDIT_STATE_PENDING = 1;
+  // Written to the source, or the source already held the text.
+  DESCRIPTION_EDIT_STATE_WRITTEN = 2;
+  // Not written, because the source holds a description that Coalesce Quality
+  // did not write. `source_text` holds it. Call `OverwriteWithDescriptionEdit`
+  // to replace it, or save a new edit. `OverwriteWithDescriptionEdit` refuses
+  // an edit with an empty text, as an empty text does not clear a description
+  // that Coalesce Quality did not write.
+  DESCRIPTION_EDIT_STATE_REFUSED = 3;
+  // The read or the write failed. `error` says why. Call
+  // `RetryDescriptionEdit` to try again.
+  DESCRIPTION_EDIT_STATE_FAILED = 4;
+  // Closed without a write: the table or the column does not exist in the
+  // source, cannot hold a description, or can no longer be edited. `reason`
+  // says which.
+  DESCRIPTION_EDIT_STATE_NOT_WRITTEN = 5;
+  // A newer edit of the same table or column replaced this edit before it was
+  // written.
+  DESCRIPTION_EDIT_STATE_REPLACED = 6;
+  // A person cancelled the edit.
+  DESCRIPTION_EDIT_STATE_CANCELLED = 7;
+}
+
+// Why an edit is refused or not written, or why an entity cannot be edited.
+// One enum serves the three places.
+enum DescriptionEditReason {
+  // No reason. Set on an edit that has none, and on an entity that is
+  // editable.
+  DESCRIPTION_EDIT_REASON_UNSPECIFIED = 0;
+  // The source holds a description that Coalesce Quality did not write.
+  DESCRIPTION_EDIT_REASON_SOURCE_HOLDS_OTHER_TEXT = 1;
+  // The table or the column no longer exists in the source.
+  DESCRIPTION_EDIT_REASON_NOT_FOUND_IN_SOURCE = 2;
+  // The object exists but cannot hold a description.
+  DESCRIPTION_EDIT_REASON_NOT_SUPPORTED_BY_SOURCE = 3;
+  // The entity is not a Snowflake or ClickHouse table or view.
+  DESCRIPTION_EDIT_REASON_UNSUPPORTED_PLATFORM = 4;
+  // dbt builds the table, so its description comes from the dbt project.
+  DESCRIPTION_EDIT_REASON_BUILT_BY_DBT = 5;
+  // The integration is connected through the agent, which cannot write a
+  // description.
+  DESCRIPTION_EDIT_REASON_AGENT_CONNECTION = 6;
+  // Coalesce Catalog ingests the integration.
+  DESCRIPTION_EDIT_REASON_INGESTED_BY_CATALOG = 7;
+  // Description sync-back is off for the integration.
+  DESCRIPTION_EDIT_REASON_SYNC_BACK_OFF = 8;
+  // The entity has no address in a warehouse.
+  DESCRIPTION_EDIT_REASON_NO_WAREHOUSE_ADDRESS = 9;
+  // The integration of the entity was removed.
+  DESCRIPTION_EDIT_REASON_INTEGRATION_REMOVED = 10;
+  // Two columns of the entity differ only in case, so the column name
+  // addresses no column.
+  DESCRIPTION_EDIT_REASON_AMBIGUOUS_COLUMN = 11;
+}
+
+// A description that a person or an API client saved for a table or a column,
+// and what became of it.
+message DescriptionEdit {
+  // Id of the edit, a UUID.
+  string id = 1;
+  // The entity that the edit is written to. A table can be known under several
+  // entities (for example a dbt source and the warehouse table), and the edit
+  // is written to the warehouse table, so this can differ from the identifier
+  // that you sent.
+  string entity_id = 2;
+  // Empty for the table itself, else the `name` of the column in the schema of
+  // the entity (lower case).
+  string column_name = 3;
+  // The description to write. Empty clears a description that Coalesce Quality
+  // wrote earlier.
+  string text = 4;
+  // Where the edit stands.
+  DescriptionEditState state = 5;
+  // Why the edit is refused or not written. Unset for the other states.
+  DescriptionEditReason reason = 6;
+  // The error of the read or the write. Set only for a failed edit.
+  string error = 7;
+  // The description that the source holds. Set only for a refused edit.
+  string source_text = 8;
+  // Version of the edit. Changes each time the edit changes. Pass it as `etag`
+  // to `UpsertDescriptionEdit` to guard against overwriting a concurrent edit.
+  string etag = 9;
+  // Who saved the edit.
+  synq.issues.actor.v1.Actor created_by = 10;
+  // When the edit was saved.
+  google.protobuf.Timestamp created_at = 11;
+  // When the edit last changed.
+  google.protobuf.Timestamp updated_at = 12;
+  // When the edit became final. Unset while the edit is open.
+  optional google.protobuf.Timestamp closed_at = 13;
+}
+
+// The edits of one table or one column.
+message SlotDescriptionEdits {
+  // Empty for the table itself, else the `name` of the column in the schema of
+  // the entity (lower case).
+  string column_name = 1;
+  // The edit in an open state (pending, refused or failed). At most one. Unset
+  // if there is none.
+  optional DescriptionEdit open = 2;
+  // The newest final edit that was written or could not be written. Unset if
+  // there is none. A replaced or cancelled edit is never returned here: read
+  // it by id.
+  optional DescriptionEdit last_closed = 3;
+}
+
+// The edits of one entity.
+message EntityDescriptionEdits {
+  // The entity that the edits are written to. It can differ from the
+  // identifier in the request, as any member of an identity group addresses
+  // the group.
+  string entity_id = 1;
+  // The identifiers of the request that address this entity.
+  repeated synq.entities.v1.Identifier identifiers = 2;
+  // One item for each table or column that has an edit to show. One with no
+  // edit is absent.
+  repeated SlotDescriptionEdits slots = 3;
+}
+
+// If the description of one entity can be edited.
+message DescriptionEditability {
+  // The entity that the edit would be written to. It can differ from the
+  // identifier in the request.
+  string entity_id = 1;
+  // The identifiers of the request that address this entity.
+  repeated synq.entities.v1.Identifier identifiers = 2;
+  // True if an edit of this entity can be saved.
+  bool editable = 3;
+  // Why the entity is not editable. Unset if `editable` is true.
+  DescriptionEditReason reason = 4;
+}

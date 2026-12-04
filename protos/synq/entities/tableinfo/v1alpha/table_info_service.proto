@@ -49,8 +49,8 @@ message BatchGetTableInfoRequest {
 message TableInfo {
   // Identifier as requested.
   synq.entities.v1.Identifier id = 1;
-  // Coalesce Quality path the owner, creation time and console link were found on. Empty when
-  // none of them is known.
+  // Coalesce Quality path the owner, creation time, console link and object id were found on.
+  // Empty when none of them is known.
   string synq_path = 2;
   // Role or user the warehouse names as the owner of the object. Unset when the warehouse does
   // not report one.
@@ -73,6 +73,11 @@ message TableInfo {
   // Coalesce Quality path row_count, size_bytes and updated_at were found on. It can differ from
   // synq_path when the request names an entity with several identities.
   string stats_synq_path = 10;
+  // Identifier of the object as known by the warehouse, found on synq_path, such as the TABLE_ID
+  // of Snowflake's ACCOUNT_USAGE or a Postgres oid. Unset when the warehouse has none, or the read
+  // does not report it. It is not an identity: a warehouse can give a new identifier to an object
+  // replaced under the same name.
+  optional string object_id = 11;
 }
 
 message BatchGetTableInfoResponse {

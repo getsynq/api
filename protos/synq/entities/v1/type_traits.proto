@@ -36,4 +36,8 @@ message TypeTraits {
   // excluded from lineage rendering.
   // Default when unset: false.
   optional bool is_ignored_in_lineage = 5;
+
+  // container: groups other entities for presentation. Selecting it means its members.
+  // Default when unset: false.
+  optional bool is_container = 6;
 }

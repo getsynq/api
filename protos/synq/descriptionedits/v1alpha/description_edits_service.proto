@@ -1,0 +1,233 @@
+syntax = "proto3";
+
+package synq.descriptionedits.v1alpha;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "synq/descriptionedits/v1alpha/description_edit.proto";
+import "synq/entities/v1/identifier.proto";
+import "synq/issues/actor/v1/actor.proto";
+import "synq/v1/scope_authorization.proto";
+
+option go_package = "github.com/getsynq/api/descriptionedits/v1alpha";
+
+// DescriptionEditsService saves the descriptions of tables and columns that
+// people write in Coalesce Quality, so that Coalesce Quality can write them to
+// the warehouse that holds the table. It supports Snowflake and ClickHouse
+// integrations that have description sync-back turned on.
+//
+// A saved edit is `PENDING` until Coalesce Quality writes it in a later run.
+// Saving an edit does not change the description that any other read returns.
+//
+// An edit belongs to a table or to one column of it. A table or a column has at
+// most one open edit (pending, refused or failed). Saving a new edit replaces
+// the open one.
+//
+// The service is identity aware: any member of an identity group addresses the
+// group. For example, the identifier of a dbt source addresses the warehouse
+// table that it stands for. Each response names the entity that the edit is
+// written to.
+//
+// An edit is refused if the source holds a description that Coalesce Quality
+// did not write. Only `OverwriteWithDescriptionEdit` replaces such a
+// description.
+//
+// This package is in initial development and can change.
+service DescriptionEditsService {
+  // Save a description for a table or a column. The edit is `PENDING`. Its
+  // author is `actor`, completed from the calling credentials. It replaces the open edit of the same table or column.
+  //
+  // Fails with `FAILED_PRECONDITION` if the entity cannot be edited (see
+  // `BatchGetDescriptionEditability`), or if `column_name` names no column of
+  // the entity, or two columns that differ only in case. Fails with `NOT_FOUND`
+  // if the entity does not exist. Fails with `ABORTED` if `etag` does not match
+  // the open edit, and with `INVALID_ARGUMENT` if `etag` does not have the form
+  // of an etag that this service returns.
+  rpc UpsertDescriptionEdit(UpsertDescriptionEditRequest) returns (UpsertDescriptionEditResponse) {
+    option idempotency_level = IDEMPOTENCY_UNKNOWN;
+    option (synq.v1.scope_authorization) = {scopes: [SCOPE_DESCRIPTION_EDITS_EDIT]};
+    option (google.api.http) = {
+      post: "/api/description-edits/v1alpha"
+      body: "*"
+    };
+  }
+
+  // Replace the description that the source holds with the text of a refused
+  // edit. The edit becomes `PENDING`.
+  //
+  // Fails with `FAILED_PRECONDITION` unless the edit is `REFUSED` and its text
+  // is not empty. Fails with `NOT_FOUND` if the edit does not exist.
+  rpc OverwriteWithDescriptionEdit(OverwriteWithDescriptionEditRequest) returns (OverwriteWithDescriptionEditResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (synq.v1.scope_authorization) = {scopes: [SCOPE_DESCRIPTION_EDITS_EDIT]};
+    option (google.api.http) = {
+      post: "/api/description-edits/v1alpha/overwrite"
+      body: "*"
+    };
+  }
+
+  // Try a failed edit again. The edit becomes `PENDING`.
+  //
+  // Fails with `FAILED_PRECONDITION` unless the edit is `FAILED`. Fails with
+  // `NOT_FOUND` if the edit does not exist.
+  rpc RetryDescriptionEdit(RetryDescriptionEditRequest) returns (RetryDescriptionEditResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (synq.v1.scope_authorization) = {scopes: [SCOPE_DESCRIPTION_EDITS_EDIT]};
+    option (google.api.http) = {
+      post: "/api/description-edits/v1alpha/retry"
+      body: "*"
+    };
+  }
+
+  // Close an open edit as `CANCELLED`. The description of the source stays as
+  // it is.
+  //
+  // Fails with `FAILED_PRECONDITION` if the edit is not open. Fails with
+  // `NOT_FOUND` if the edit does not exist.
+  rpc CancelDescriptionEdit(CancelDescriptionEditRequest) returns (CancelDescriptionEditResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (synq.v1.scope_authorization) = {scopes: [SCOPE_DESCRIPTION_EDITS_EDIT]};
+    option (google.api.http) = {
+      post: "/api/description-edits/v1alpha/cancel"
+      body: "*"
+    };
+  }
+
+  // Fetch edits by id. An id that does not exist is absent from the response.
+  rpc BatchGetDescriptionEdits(BatchGetDescriptionEditsRequest) returns (BatchGetDescriptionEditsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {scopes: [SCOPE_DESCRIPTION_EDITS_READ]};
+    option (google.api.http) = {
+      post: "/api/description-edits/v1alpha/batch-get"
+      body: "*"
+    };
+  }
+
+  // For each entity, fetch the open edit and the newest closed edit of each
+  // table or column that has one. A closed edit is returned only if it was
+  // written or could not be written.
+  rpc BatchGetEntityDescriptionEdits(BatchGetEntityDescriptionEditsRequest) returns (BatchGetEntityDescriptionEditsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {scopes: [SCOPE_DESCRIPTION_EDITS_READ]};
+    option (google.api.http) = {
+      post: "/api/description-edits/v1alpha/entities"
+      body: "*"
+    };
+  }
+
+  // For each entity, tell if its description can be edited, and if not, why.
+  rpc BatchGetDescriptionEditability(BatchGetDescriptionEditabilityRequest) returns (BatchGetDescriptionEditabilityResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {scopes: [SCOPE_DESCRIPTION_EDITS_READ]};
+    option (google.api.http) = {
+      post: "/api/description-edits/v1alpha/editability"
+      body: "*"
+    };
+  }
+}
+
+message UpsertDescriptionEditRequest {
+  // The table to edit, or the table that has the column to edit. Any member of
+  // its identity group addresses the group.
+  synq.entities.v1.Identifier entity = 1 [(buf.validate.field).required = true];
+  // Empty for the table itself, else the name of the column, in any case. It
+  // is saved in lower case.
+  string column_name = 2 [(buf.validate.field).string.max_len = 1000];
+  // The new description. Empty clears a description that an earlier edit
+  // wrote. It does not clear a description that Coalesce Quality did not write.
+  string text = 3 [(buf.validate.field).string.max_len = 4096];
+  // The `etag` of the open edit of the table or column, if you read one. The
+  // call fails with `ABORTED` if it does not match, and if you send one while
+  // no edit is open. Empty skips the check.
+  string etag = 4 [(buf.validate.field).string.max_len = 200];
+  // Who is performing this write. Optional: the identity is completed from the
+  // calling credentials. It is the author of the edit (`created_by`).
+  optional synq.issues.actor.v1.Actor actor = 5;
+}
+
+message UpsertDescriptionEditResponse {
+  // The edit that was saved.
+  DescriptionEdit edit = 1;
+}
+
+message OverwriteWithDescriptionEditRequest {
+  // Id of the refused edit.
+  string id = 1 [(buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
+  // Who is performing this write. Optional: the identity is completed from the
+  // calling credentials. The edit keeps the author who saved it.
+  optional synq.issues.actor.v1.Actor actor = 2;
+}
+
+message OverwriteWithDescriptionEditResponse {
+  // The edit after the change.
+  DescriptionEdit edit = 1;
+}
+
+message RetryDescriptionEditRequest {
+  // Id of the failed edit.
+  string id = 1 [(buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
+  // Who is performing this write. Optional: the identity is completed from the
+  // calling credentials. The edit keeps the author who saved it.
+  optional synq.issues.actor.v1.Actor actor = 2;
+}
+
+message RetryDescriptionEditResponse {
+  // The edit after the change.
+  DescriptionEdit edit = 1;
+}
+
+message CancelDescriptionEditRequest {
+  // Id of the open edit.
+  string id = 1 [(buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
+  // Who is performing this write. Optional: the identity is completed from the
+  // calling credentials. The edit keeps the author who saved it.
+  optional synq.issues.actor.v1.Actor actor = 2;
+}
+
+message CancelDescriptionEditResponse {
+  // The edit after the change.
+  DescriptionEdit edit = 1;
+}
+
+message BatchGetDescriptionEditsRequest {
+  // 1 to 200 edit ids.
+  repeated string ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 200
+    items: {
+      string: {pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"}
+    }
+  }];
+}
+
+message BatchGetDescriptionEditsResponse {
+  // Edits keyed by id. An id that does not exist is absent.
+  map<string, DescriptionEdit> edits = 1;
+}
+
+message BatchGetEntityDescriptionEditsRequest {
+  // 1 to 100 entities.
+  repeated synq.entities.v1.Identifier entities = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+  }];
+}
+
+message BatchGetEntityDescriptionEditsResponse {
+  // One item for each entity that has an edit to show. An entity with no edit
+  // is absent.
+  repeated EntityDescriptionEdits entities = 1;
+}
+
+message BatchGetDescriptionEditabilityRequest {
+  // 1 to 100 entities.
+  repeated synq.entities.v1.Identifier entities = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+  }];
+}
+
+message BatchGetDescriptionEditabilityResponse {
+  // One item for each requested entity that exists.
+  repeated DescriptionEditability entities = 1;
+}

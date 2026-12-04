@@ -10686,6 +10686,365 @@ components:
                          `OUTCOME_SKIPPED` or `OUTCOME_NOT_ROUTED`.
             title: SummariseDeliveriesResponse
             additionalProperties: false
+        synq.descriptionedits.v1alpha.BatchGetDescriptionEditabilityRequest:
+            type: object
+            properties:
+                entities:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.v1.Identifier'
+                    maxItems: 100
+                    minItems: 1
+                    description: 1 to 100 entities.
+            title: BatchGetDescriptionEditabilityRequest
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.BatchGetDescriptionEditabilityResponse:
+            type: object
+            properties:
+                entities:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEditability'
+                    description: One item for each requested entity that exists.
+            title: BatchGetDescriptionEditabilityResponse
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.BatchGetDescriptionEditsRequest:
+            type: object
+            properties:
+                ids:
+                    type: array
+                    items:
+                        type: string
+                        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                        maxItems: 200
+                        minItems: 1
+                    maxItems: 200
+                    minItems: 1
+                    description: 1 to 200 edit ids.
+            title: BatchGetDescriptionEditsRequest
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.BatchGetDescriptionEditsResponse:
+            type: object
+            properties:
+                edits:
+                    type: object
+                    additionalProperties:
+                        title: value
+                        $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEdit'
+                    description: Edits keyed by id. An id that does not exist is absent.
+            title: BatchGetDescriptionEditsResponse
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.BatchGetDescriptionEditsResponse.EditsEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEdit'
+            title: EditsEntry
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.BatchGetEntityDescriptionEditsRequest:
+            type: object
+            properties:
+                entities:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.v1.Identifier'
+                    maxItems: 100
+                    minItems: 1
+                    description: 1 to 100 entities.
+            title: BatchGetEntityDescriptionEditsRequest
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.BatchGetEntityDescriptionEditsResponse:
+            type: object
+            properties:
+                entities:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.descriptionedits.v1alpha.EntityDescriptionEdits'
+                    description: |-
+                        One item for each entity that has an edit to show. An entity with no edit
+                         is absent.
+            title: BatchGetEntityDescriptionEditsResponse
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.CancelDescriptionEditRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                    description: Id of the open edit.
+                actor:
+                    description: |-
+                        Who is performing this write. Optional: the identity is completed from the
+                         calling credentials. The edit keeps the author who saved it.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: CancelDescriptionEditRequest
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.CancelDescriptionEditResponse:
+            type: object
+            properties:
+                edit:
+                    description: The edit after the change.
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEdit'
+            title: CancelDescriptionEditResponse
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.DescriptionEdit:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Id of the edit, a UUID.
+                entityId:
+                    type: string
+                    description: |-
+                        The entity that the edit is written to. A table can be known under several
+                         entities (for example a dbt source and the warehouse table), and the edit
+                         is written to the warehouse table, so this can differ from the identifier
+                         that you sent.
+                columnName:
+                    type: string
+                    description: |-
+                        Empty for the table itself, else the `name` of the column in the schema of
+                         the entity (lower case).
+                text:
+                    type: string
+                    description: |-
+                        The description to write. Empty clears a description that Coalesce Quality
+                         wrote earlier.
+                state:
+                    description: Where the edit stands.
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEditState'
+                reason:
+                    description: Why the edit is refused or not written. Unset for the other states.
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEditReason'
+                error:
+                    type: string
+                    description: The error of the read or the write. Set only for a failed edit.
+                sourceText:
+                    type: string
+                    description: The description that the source holds. Set only for a refused edit.
+                etag:
+                    type: string
+                    description: |-
+                        Version of the edit. Changes each time the edit changes. Pass it as `etag`
+                         to `UpsertDescriptionEdit` to guard against overwriting a concurrent edit.
+                createdBy:
+                    description: Who saved the edit.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                createdAt:
+                    description: When the edit was saved.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                updatedAt:
+                    description: When the edit last changed.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                closedAt:
+                    description: When the edit became final. Unset while the edit is open.
+                    nullable: true
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+            title: DescriptionEdit
+            additionalProperties: false
+            description: |-
+                A description that a person or an API client saved for a table or a column,
+                 and what became of it.
+        synq.descriptionedits.v1alpha.DescriptionEditReason:
+            type: string
+            title: DescriptionEditReason
+            enum:
+                - DESCRIPTION_EDIT_REASON_UNSPECIFIED
+                - DESCRIPTION_EDIT_REASON_SOURCE_HOLDS_OTHER_TEXT
+                - DESCRIPTION_EDIT_REASON_NOT_FOUND_IN_SOURCE
+                - DESCRIPTION_EDIT_REASON_NOT_SUPPORTED_BY_SOURCE
+                - DESCRIPTION_EDIT_REASON_UNSUPPORTED_PLATFORM
+                - DESCRIPTION_EDIT_REASON_BUILT_BY_DBT
+                - DESCRIPTION_EDIT_REASON_AGENT_CONNECTION
+                - DESCRIPTION_EDIT_REASON_INGESTED_BY_CATALOG
+                - DESCRIPTION_EDIT_REASON_SYNC_BACK_OFF
+                - DESCRIPTION_EDIT_REASON_NO_WAREHOUSE_ADDRESS
+                - DESCRIPTION_EDIT_REASON_INTEGRATION_REMOVED
+                - DESCRIPTION_EDIT_REASON_AMBIGUOUS_COLUMN
+            description: |-
+                Why an edit is refused or not written, or why an entity cannot be edited.
+                 One enum serves the three places.
+        synq.descriptionedits.v1alpha.DescriptionEditState:
+            type: string
+            title: DescriptionEditState
+            enum:
+                - DESCRIPTION_EDIT_STATE_UNSPECIFIED
+                - DESCRIPTION_EDIT_STATE_PENDING
+                - DESCRIPTION_EDIT_STATE_WRITTEN
+                - DESCRIPTION_EDIT_STATE_REFUSED
+                - DESCRIPTION_EDIT_STATE_FAILED
+                - DESCRIPTION_EDIT_STATE_NOT_WRITTEN
+                - DESCRIPTION_EDIT_STATE_REPLACED
+                - DESCRIPTION_EDIT_STATE_CANCELLED
+            description: |-
+                Where a description edit stands.
+
+                 An edit is open while it is `PENDING`, `REFUSED` or `FAILED`. A table or a
+                 column has at most one open edit. The other states are final.
+        synq.descriptionedits.v1alpha.DescriptionEditability:
+            type: object
+            properties:
+                entityId:
+                    type: string
+                    description: |-
+                        The entity that the edit would be written to. It can differ from the
+                         identifier in the request.
+                identifiers:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.v1.Identifier'
+                    description: The identifiers of the request that address this entity.
+                editable:
+                    type: boolean
+                    description: True if an edit of this entity can be saved.
+                reason:
+                    description: Why the entity is not editable. Unset if `editable` is true.
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEditReason'
+            title: DescriptionEditability
+            additionalProperties: false
+            description: If the description of one entity can be edited.
+        synq.descriptionedits.v1alpha.EntityDescriptionEdits:
+            type: object
+            properties:
+                entityId:
+                    type: string
+                    description: |-
+                        The entity that the edits are written to. It can differ from the
+                         identifier in the request, as any member of an identity group addresses
+                         the group.
+                identifiers:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.v1.Identifier'
+                    description: The identifiers of the request that address this entity.
+                slots:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.descriptionedits.v1alpha.SlotDescriptionEdits'
+                    description: |-
+                        One item for each table or column that has an edit to show. One with no
+                         edit is absent.
+            title: EntityDescriptionEdits
+            additionalProperties: false
+            description: The edits of one entity.
+        synq.descriptionedits.v1alpha.OverwriteWithDescriptionEditRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                    description: Id of the refused edit.
+                actor:
+                    description: |-
+                        Who is performing this write. Optional: the identity is completed from the
+                         calling credentials. The edit keeps the author who saved it.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: OverwriteWithDescriptionEditRequest
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.OverwriteWithDescriptionEditResponse:
+            type: object
+            properties:
+                edit:
+                    description: The edit after the change.
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEdit'
+            title: OverwriteWithDescriptionEditResponse
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.RetryDescriptionEditRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                    description: Id of the failed edit.
+                actor:
+                    description: |-
+                        Who is performing this write. Optional: the identity is completed from the
+                         calling credentials. The edit keeps the author who saved it.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: RetryDescriptionEditRequest
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.RetryDescriptionEditResponse:
+            type: object
+            properties:
+                edit:
+                    description: The edit after the change.
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEdit'
+            title: RetryDescriptionEditResponse
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.SlotDescriptionEdits:
+            type: object
+            properties:
+                columnName:
+                    type: string
+                    description: |-
+                        Empty for the table itself, else the `name` of the column in the schema of
+                         the entity (lower case).
+                open:
+                    description: |-
+                        The edit in an open state (pending, refused or failed). At most one. Unset
+                         if there is none.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEdit'
+                lastClosed:
+                    description: |-
+                        The newest final edit that was written or could not be written. Unset if
+                         there is none. A replaced or cancelled edit is never returned here: read
+                         it by id.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEdit'
+            title: SlotDescriptionEdits
+            additionalProperties: false
+            description: The edits of one table or one column.
+        synq.descriptionedits.v1alpha.UpsertDescriptionEditRequest:
+            type: object
+            properties:
+                entity:
+                    description: |-
+                        The table to edit, or the table that has the column to edit. Any member of
+                         its identity group addresses the group.
+                    $ref: '#/components/schemas/synq.entities.v1.Identifier'
+                columnName:
+                    type: string
+                    maxLength: 1000
+                    description: |-
+                        Empty for the table itself, else the name of the column, in any case. It
+                         is saved in lower case.
+                text:
+                    type: string
+                    maxLength: 4096
+                    description: |-
+                        The new description. Empty clears a description that an earlier edit
+                         wrote. It does not clear a description that Coalesce Quality did not write.
+                etag:
+                    type: string
+                    maxLength: 200
+                    description: |-
+                        The `etag` of the open edit of the table or column, if you read one. The
+                         call fails with `ABORTED` if it does not match, and if you send one while
+                         no edit is open. Empty skips the check.
+                actor:
+                    description: |-
+                        Who is performing this write. Optional: the identity is completed from the
+                         calling credentials. It is the author of the edit (`created_by`).
+                    nullable: true
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: UpsertDescriptionEditRequest
+            required:
+                - entity
+            additionalProperties: false
+        synq.descriptionedits.v1alpha.UpsertDescriptionEditResponse:
+            type: object
+            properties:
+                edit:
+                    description: The edit that was saved.
+                    $ref: '#/components/schemas/synq.descriptionedits.v1alpha.DescriptionEdit'
+            title: UpsertDescriptionEditResponse
+            additionalProperties: false
         synq.domains.members.v1.AddDomainMembersRequest:
             type: object
             properties:
@@ -23418,8 +23777,8 @@ components:
                 synqPath:
                     type: string
                     description: |-
-                        Coalesce Quality path the owner, creation time and console link were found on. Empty when
-                         none of them is known.
+                        Coalesce Quality path the owner, creation time, console link and object id were found on.
+                         Empty when none of them is known.
                 owner:
                     type: string
                     description: |-
@@ -23464,6 +23823,14 @@ components:
                     description: |-
                         Coalesce Quality path row_count, size_bytes and updated_at were found on. It can differ from
                          synq_path when the request names an entity with several identities.
+                objectId:
+                    type: string
+                    description: |-
+                        Identifier of the object as known by the warehouse, found on synq_path, such as the TABLE_ID
+                         of Snowflake's ACCOUNT_USAGE or a Postgres oid. Unset when the warehouse has none, or the read
+                         does not report it. It is not an identity: a warehouse can give a new identifier to an object
+                         replaced under the same name.
+                    nullable: true
             title: TableInfo
             additionalProperties: false
         synq.entities.typedefs.v1.EntityTraitDef:
@@ -26141,6 +26508,12 @@ components:
                         excluded from lineage rendering.
                          Default when unset: false.
                     nullable: true
+                isContainer:
+                    type: boolean
+                    description: |-
+                        container: groups other entities for presentation. Selecting it means its members.
+                         Default when unset: false.
+                    nullable: true
             title: TypeTraits
             additionalProperties: false
             description: |-
@@ -27892,6 +28265,14 @@ components:
                 createdAt:
                     description: When the data warehouse created the object. Unset when it does not report it.
                     $ref: '#/components/schemas/google.protobuf.Timestamp'
+                objectId:
+                    type: string
+                    description: |-
+                        Identifier of the object as known by the data warehouse, such as the TABLE_ID of Snowflake's
+                         ACCOUNT_USAGE or a Postgres oid. Unset when the data warehouse has none, or the read does not
+                         report it. It is not an identity: a data warehouse can give a new identifier to an object
+                         replaced under the same name.
+                    nullable: true
             title: ObjectInformation
             additionalProperties: false
         synq.ingest.dwh.v1.ObjectMetrics:
@@ -38112,6 +38493,8 @@ components:
                 - SCOPE_CONTEXT_ENTRIES_READ
                 - SCOPE_CONTEXT_ENTRIES_EDIT
                 - SCOPE_INGEST_CUBE
+                - SCOPE_DESCRIPTION_EDITS_READ
+                - SCOPE_DESCRIPTION_EDITS_EDIT
         synq.v1.Severity:
             type: string
             title: Severity
@@ -45587,6 +45970,172 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.deliveries.v1.RedeliverResponse'
+    /api/description-edits/v1alpha:
+        post:
+            tags:
+                - synq.descriptionedits.v1alpha.DescriptionEditsService
+            summary: UpsertDescriptionEdit
+            description: |-
+                Save a description for a table or a column. The edit is `PENDING`. Its
+                 author is `actor`, completed from the calling credentials. It replaces the open edit of the same table or column.
+
+                 Fails with `FAILED_PRECONDITION` if the entity cannot be edited (see
+                 `BatchGetDescriptionEditability`), or if `column_name` names no column of
+                 the entity, or two columns that differ only in case. Fails with `NOT_FOUND`
+                 if the entity does not exist. Fails with `ABORTED` if `etag` does not match
+                 the open edit, and with `INVALID_ARGUMENT` if `etag` does not have the form
+                 of an etag that this service returns.
+            operationId: synq.descriptionedits.v1alpha.DescriptionEditsService.UpsertDescriptionEdit
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.descriptionedits.v1alpha.UpsertDescriptionEditRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.descriptionedits.v1alpha.UpsertDescriptionEditResponse'
+    /api/description-edits/v1alpha/batch-get:
+        post:
+            tags:
+                - synq.descriptionedits.v1alpha.DescriptionEditsService
+            summary: BatchGetDescriptionEdits
+            description: Fetch edits by id. An id that does not exist is absent from the response.
+            operationId: synq.descriptionedits.v1alpha.DescriptionEditsService.BatchGetDescriptionEdits
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.descriptionedits.v1alpha.BatchGetDescriptionEditsRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.descriptionedits.v1alpha.BatchGetDescriptionEditsResponse'
+    /api/description-edits/v1alpha/cancel:
+        post:
+            tags:
+                - synq.descriptionedits.v1alpha.DescriptionEditsService
+            summary: CancelDescriptionEdit
+            description: |-
+                Close an open edit as `CANCELLED`. The description of the source stays as
+                 it is.
+
+                 Fails with `FAILED_PRECONDITION` if the edit is not open. Fails with
+                 `NOT_FOUND` if the edit does not exist.
+            operationId: synq.descriptionedits.v1alpha.DescriptionEditsService.CancelDescriptionEdit
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.descriptionedits.v1alpha.CancelDescriptionEditRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.descriptionedits.v1alpha.CancelDescriptionEditResponse'
+    /api/description-edits/v1alpha/editability:
+        post:
+            tags:
+                - synq.descriptionedits.v1alpha.DescriptionEditsService
+            summary: BatchGetDescriptionEditability
+            description: For each entity, tell if its description can be edited, and if not, why.
+            operationId: synq.descriptionedits.v1alpha.DescriptionEditsService.BatchGetDescriptionEditability
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.descriptionedits.v1alpha.BatchGetDescriptionEditabilityRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.descriptionedits.v1alpha.BatchGetDescriptionEditabilityResponse'
+    /api/description-edits/v1alpha/entities:
+        post:
+            tags:
+                - synq.descriptionedits.v1alpha.DescriptionEditsService
+            summary: BatchGetEntityDescriptionEdits
+            description: |-
+                For each entity, fetch the open edit and the newest closed edit of each
+                 table or column that has one. A closed edit is returned only if it was
+                 written or could not be written.
+            operationId: synq.descriptionedits.v1alpha.DescriptionEditsService.BatchGetEntityDescriptionEdits
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.descriptionedits.v1alpha.BatchGetEntityDescriptionEditsRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.descriptionedits.v1alpha.BatchGetEntityDescriptionEditsResponse'
+    /api/description-edits/v1alpha/overwrite:
+        post:
+            tags:
+                - synq.descriptionedits.v1alpha.DescriptionEditsService
+            summary: OverwriteWithDescriptionEdit
+            description: |-
+                Replace the description that the source holds with the text of a refused
+                 edit. The edit becomes `PENDING`.
+
+                 Fails with `FAILED_PRECONDITION` unless the edit is `REFUSED` and its text
+                 is not empty. Fails with `NOT_FOUND` if the edit does not exist.
+            operationId: synq.descriptionedits.v1alpha.DescriptionEditsService.OverwriteWithDescriptionEdit
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.descriptionedits.v1alpha.OverwriteWithDescriptionEditRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.descriptionedits.v1alpha.OverwriteWithDescriptionEditResponse'
+    /api/description-edits/v1alpha/retry:
+        post:
+            tags:
+                - synq.descriptionedits.v1alpha.DescriptionEditsService
+            summary: RetryDescriptionEdit
+            description: |-
+                Try a failed edit again. The edit becomes `PENDING`.
+
+                 Fails with `FAILED_PRECONDITION` unless the edit is `FAILED`. Fails with
+                 `NOT_FOUND` if the edit does not exist.
+            operationId: synq.descriptionedits.v1alpha.DescriptionEditsService.RetryDescriptionEdit
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.descriptionedits.v1alpha.RetryDescriptionEditRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.descriptionedits.v1alpha.RetryDescriptionEditResponse'
     /api/domains/members/v1/users/{user_id}/domains:
         get:
             tags:
@@ -66771,6 +67320,30 @@ tags:
 
          Deliveries are kept for 90 days. Credential-bearing header values are never
          returned, on either side of an attempt — see `Header`.
+    - name: synq.descriptionedits.v1alpha.DescriptionEditsService
+      description: |-
+        DescriptionEditsService saves the descriptions of tables and columns that
+         people write in Coalesce Quality, so that Coalesce Quality can write them to
+         the warehouse that holds the table. It supports Snowflake and ClickHouse
+         integrations that have description sync-back turned on.
+
+         A saved edit is `PENDING` until Coalesce Quality writes it in a later run.
+         Saving an edit does not change the description that any other read returns.
+
+         An edit belongs to a table or to one column of it. A table or a column has at
+         most one open edit (pending, refused or failed). Saving a new edit replaces
+         the open one.
+
+         The service is identity aware: any member of an identity group addresses the
+         group. For example, the identifier of a dbt source addresses the warehouse
+         table that it stands for. Each response names the entity that the edit is
+         written to.
+
+         An edit is refused if the source holds a description that Coalesce Quality
+         did not write. Only `OverwriteWithDescriptionEdit` replaces such a
+         description.
+
+         This package is in initial development and can change.
     - name: synq.domains.members.v1.DomainMembersService
       description: DomainMembersService can be used to manage domain memberships.
     - name: synq.domains.v1.DomainsService

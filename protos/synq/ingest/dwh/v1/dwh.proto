@@ -28,6 +28,11 @@ message ObjectInformation {
   optional string owner = 7;
   // When the data warehouse created the object. Unset when it does not report it.
   google.protobuf.Timestamp created_at = 8;
+  // Identifier of the object as known by the data warehouse, such as the TABLE_ID of Snowflake's
+  // ACCOUNT_USAGE or a Postgres oid. Unset when the data warehouse has none, or the read does not
+  // report it. It is not an identity: a data warehouse can give a new identifier to an object
+  // replaced under the same name.
+  optional string object_id = 9;
 }
 
 message SqlDefinition {

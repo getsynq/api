@@ -7,7 +7,7 @@ Every Coalesce Quality API client and API token has a set of scopes. A scope all
 
 Select the smallest set of scopes that covers the methods your integration calls. You select the scopes when you create a client or token in the API settings ([EU](https://app.synq.io/settings/api) · [US](https://app.us.synq.io/settings/api) · [AU](https://app.au.synq.io/settings/api)). The settings list the scopes in the same order as this page.
 
-API clients and API tokens can have 66 scopes. Internal scopes for managed integrations are not on this page.
+API clients and API tokens can have 68 scopes. Internal scopes for managed integrations are not on this page.
 
 ## Edit Issues
 
@@ -1288,6 +1288,31 @@ Create, change and delete the announcements, descriptions and guidance attached 
 | `DeleteKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/{id}/delete` | Delete a page. |
 | `UpsertKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha` | Create a page, or change the page with this id. |
 
+## Read Description Edits
+
+`SCOPE_DESCRIPTION_EDITS_READ`
+
+View the description edits of tables and columns and whether each was written to the warehouse.
+
+| Method | Description |
+| ------ | ----------- |
+| `BatchGetDescriptionEditability`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/editability` | For each entity, tell if its description can be edited, and if not, why. |
+| `BatchGetDescriptionEdits`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/batch-get` | Fetch edits by id. |
+| `BatchGetEntityDescriptionEdits`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/entities` | For each entity, fetch the open edit and the newest closed edit of each table or column that has one. |
+
+## Manage Description Edits
+
+`SCOPE_DESCRIPTION_EDITS_EDIT`
+
+Save, retry, overwrite and cancel the description edits that Coalesce Quality writes to the tables and columns of a warehouse.
+
+| Method | Description |
+| ------ | ----------- |
+| `CancelDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/cancel` | Close an open edit as `CANCELLED`. |
+| `OverwriteWithDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/overwrite` | Replace the description that the source holds with the text of a refused edit. |
+| `RetryDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/retry` | Try a failed edit again. |
+| `UpsertDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha` | Save a description for a table or a column. |
+
 ## Endpoint reference
 
 Every public API method that a client or token can call, and the scopes that allow it. A call needs one of the listed scopes.
@@ -1410,6 +1435,13 @@ Every public API method that a client or token can call, and the scopes that all
 | `Redeliver`<br/>_synq.deliveries.v1.DeliveriesService_<br/>`POST /api/deliveries/v1/{delivery_id}/redeliver` | `SCOPE_DELIVERY_EDIT` |
 | `SendTestDelivery`<br/>_synq.deliveries.v1.DeliveriesService_<br/>`POST /api/deliveries/v1/test` | `SCOPE_DELIVERY_EDIT` |
 | `SummariseDeliveries`<br/>_synq.deliveries.v1.DeliveriesService_<br/>`POST /api/deliveries/v1/summarise` | `SCOPE_DELIVERY_READ` |
+| `BatchGetDescriptionEditability`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/editability` | `SCOPE_DESCRIPTION_EDITS_READ` |
+| `BatchGetDescriptionEdits`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/batch-get` | `SCOPE_DESCRIPTION_EDITS_READ` |
+| `BatchGetEntityDescriptionEdits`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/entities` | `SCOPE_DESCRIPTION_EDITS_READ` |
+| `CancelDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/cancel` | `SCOPE_DESCRIPTION_EDITS_EDIT` |
+| `OverwriteWithDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/overwrite` | `SCOPE_DESCRIPTION_EDITS_EDIT` |
+| `RetryDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/retry` | `SCOPE_DESCRIPTION_EDITS_EDIT` |
+| `UpsertDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha` | `SCOPE_DESCRIPTION_EDITS_EDIT` |
 | `AddDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/members` | `SCOPE_USER_ASSIGN` |
 | `ListDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/{domain_id}/members` | `SCOPE_USER_READ` |
 | `ListUserDomains`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/users/{user_id}/domains` | `SCOPE_USER_READ` |
