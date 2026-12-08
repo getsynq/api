@@ -4335,6 +4335,13 @@ components:
                         Optional optimistic-concurrency guard. When set, the delete fails with a
                          conflict (ABORTED) if the alert was modified since this etag was read.
                     nullable: true
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this delete.
+                         The server compares it with the namespace that is stored on the alert, with
+                         the rules of `UpsertRequest.config_namespace`.
+                    nullable: true
             title: DeleteRequest
             required:
                 - identifier
@@ -4408,6 +4415,14 @@ components:
                     description: |-
                         Optional optimistic-concurrency guard. When set, the write fails with a
                          conflict (ABORTED) if the alert was modified since this etag was read.
+                    nullable: true
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         The server compares it with the namespace that is stored on the alert,
+                         with the rules of `UpsertRequest.config_namespace`. This write never
+                         changes the stored namespace.
                     nullable: true
             title: RenameRequest
             required:
@@ -4509,6 +4524,14 @@ components:
                         Optional optimistic-concurrency guard. When set, the write fails with a
                          conflict (ABORTED) if the alert was modified since this etag was read.
                     nullable: true
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         The server compares it with the namespace that is stored on the alert,
+                         with the rules of `UpsertRequest.config_namespace`. This write never
+                         changes the stored namespace.
+                    nullable: true
             title: ToggleEnabledRequest
             required:
                 - identifier
@@ -4564,6 +4587,15 @@ components:
                         description: |-
                             Optional optimistic-concurrency guard. When set, the write fails with a
                              conflict (ABORTED) if the alert was modified since this etag was read.
+                        nullable: true
+                    configNamespace:
+                        type: string
+                        title: config_namespace
+                        description: |-
+                            The namespace of the configuration-as-code config that sends this write.
+                             The server compares it with the namespace that is stored on the alert,
+                             with the rules of `UpsertRequest.config_namespace`. This write never
+                             changes the stored namespace.
                         nullable: true
                 - oneOf:
                     - properties:
@@ -4632,6 +4664,14 @@ components:
                         Optional optimistic-concurrency guard. When set, the write fails with a
                          conflict (ABORTED) if the alert was modified since this etag was read.
                     nullable: true
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         The server compares it with the namespace that is stored on the alert,
+                         with the rules of `UpsertRequest.config_namespace`. This write never
+                         changes the stored namespace.
+                    nullable: true
             title: UpdateTargetsRequest
             required:
                 - identifier
@@ -4666,6 +4706,14 @@ components:
                     description: |-
                         Optional optimistic-concurrency guard. When set, the write fails with a
                          conflict (ABORTED) if the alert was modified since this etag was read.
+                    nullable: true
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         The server compares it with the namespace that is stored on the alert,
+                         with the rules of `UpsertRequest.config_namespace`. This write never
+                         changes the stored namespace.
                     nullable: true
             title: UpdateTemplateRequest
             required:
@@ -4713,11 +4761,21 @@ components:
                         type: string
                         title: config_namespace
                         description: |-
-                            Namespace of the config that owns this alert when deployed from
-                             configuration as code (see `Alert.config_namespace`); omit it for an alert
-                             authored directly. Cannot be combined with `owner.ownership_id`. For an
-                             existing alert it must equal the stored value, where omitted and the empty
-                             string are different values.
+                            The namespace of the configuration-as-code config that sends this write
+                             (see `Alert.config_namespace`). Omit it for a write that no config makes.
+                             Cannot be combined with `owner.ownership_id`. The server compares it with
+                             the namespace that is stored on the alert that holds `fqn`. Omitted and the
+                             empty string are different values.
+
+                             - Stored unset, request unset: the write succeeds.
+                             - Stored unset, request set: the write succeeds and stores the namespace.
+                               This adopts an alert made in the app.
+                             - Stored set, request equal: the write succeeds.
+                             - Stored set, request different or unset: the write fails with
+                               FAILED_PRECONDITION. The error names the stored namespace and origin.
+
+                             A write from the app or from the MCP server that sets neither this field
+                             nor `expected_config_namespace` keeps the stored namespace.
                         nullable: true
                     isDisabled:
                         type: boolean
@@ -4735,6 +4793,33 @@ components:
                             Optional optimistic-concurrency guard: the write fails with ABORTED if the alert
                              holding `fqn` was modified since this etag was read, or no longer exists.
                         nullable: true
+                    expectedConfigNamespace:
+                        type: string
+                        title: expected_config_namespace
+                        description: |-
+                            The config namespace that the caller expects is stored on the alert that
+                             holds `fqn`. Set it to move the alert to `config_namespace` from another
+                             namespace: a take over. If it equals the stored namespace, the write
+                             succeeds and stores `config_namespace`, set or unset. If not, or if no
+                             alert holds `fqn`, the write fails with FAILED_PRECONDITION. This is a
+                             compare and set, as `etag` is: two writes that take over one alert cannot
+                             both succeed.
+                        nullable: true
+                    configOrigin:
+                        title: config_origin
+                        description: |-
+                            Where the config that sends this write is. The server stores it with the
+                             time of the write. If omitted, a write that changes the namespace clears
+                             the stored origin, and other writes keep it.
+                        $ref: '#/components/schemas/synq.v1.ConfigOrigin'
+                    validateOnly:
+                        type: boolean
+                        title: validate_only
+                        description: |-
+                            If true, the server does all checks of the write and writes nothing. The
+                             response is the same as for a write, or the same error: `alert` is the
+                             alert as the write would store it, and `created` tells if the write would
+                             create it.
                 - oneOf:
                     - properties:
                         incidentLifecycle:
@@ -4768,10 +4853,11 @@ components:
                  `template` clears it and the targets replace the stored ones. The only
                  exception is `is_disabled`, described on the field.
 
-                 The alert kind, the `owner` inside it, and `config_namespace` are fixed when an alert
-                 is created. When an alert already holds `fqn` and any of them differs from the
-                 stored value, the request fails with FAILED_PRECONDITION and nothing is
-                 written; to change one, delete the alert and upsert it again.
+                 The alert kind and the `owner` inside it are fixed when an alert is created.
+                 When an alert already holds `fqn` and either of them differs from the stored
+                 value, the request fails with FAILED_PRECONDITION and nothing is written; to
+                 change one, delete the alert and upsert it again. `config_namespace` follows
+                 the rules on the field.
 
                  The trigger is stored as sent, as with Create. A `query` read back from the
                  API carries parts it cannot express as `unsupported`, so to write a stored
@@ -5412,9 +5498,10 @@ components:
                         title: config_namespace
                         description: |-
                             Namespace of the configuration-as-code config this alert was deployed from,
-                             unset otherwise. Immutable after creation; an empty string is the config of a
-                             deploy that declares no namespace. To move an alert to another config,
-                             delete it and recreate it under the same `fqn`. The monitor, SQL test and
+                             unset otherwise. An empty string is the config of a deploy that declares no
+                             namespace. A write with a namespace adopts an alert with no namespace. To
+                             move an alert to another config, upsert it with
+                             `UpsertRequest.expected_config_namespace`. The monitor, SQL test and
                              deployment rule APIs call the same value `config_id`; alerts name it a
                              namespace because an alert is itself an alert configuration, so a
                              `config_id` would read as the alert's own id.
@@ -5425,6 +5512,12 @@ components:
                         description: |-
                             Output-only opaque tag, changed by every write. Pass it back as `etag` on a
                              write to guard against overwriting a concurrent change.
+                    configOrigin:
+                        title: config_origin
+                        description: |-
+                            Output-only. Where the config that last wrote `config_namespace` is, with
+                             the time of that write. Unset if the write sent no origin.
+                        $ref: '#/components/schemas/synq.v1.ConfigOrigin'
                 - oneOf:
                     - properties:
                         incidentLifecycle:
@@ -16692,6 +16785,24 @@ components:
             required:
                 - entityId
             additionalProperties: false
+        synq.entities.custom.v1.Folder:
+            type: object
+            properties:
+                names:
+                    type: array
+                    items:
+                        type: string
+                        maxLength: 200
+                        minLength: 1
+                        maxItems: 10
+                    maxItems: 10
+                    description: |-
+                        The folder names, root first. For example ["Finance", "Reports"] puts the
+                         entity in the folder Reports, in the folder Finance. Custom entities with
+                         the same names are in the same folder.
+            title: Folder
+            additionalProperties: false
+            description: Folder is the folder of a custom entity in the browser.
         synq.entities.custom.v1.Group:
             type: object
             properties:
@@ -17040,6 +17151,14 @@ components:
                          example when a tool writes on behalf of a user. Read it back as the
                          entity's updated_by.
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                folder:
+                    description: |-
+                        The folder of the entity in the browser. Omit it to keep the folder of
+                         the entity: a new entity then has no folder. Send a folder with no names to
+                         put the entity at the top of the custom entities. Read the folder with the
+                         browser APIs, as for any other entity.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.entities.custom.v1.Folder'
             title: UpsertEntityRequest
             required:
                 - entity

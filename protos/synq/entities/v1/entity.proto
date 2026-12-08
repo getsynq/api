@@ -87,4 +87,5 @@ message Entity {
   // over MCP, or an API client. Set only on custom entities, and absent on an
   // entity written before the field was recorded. A write ignores it.
   synq.issues.actor.v1.Actor updated_by = 18;
+
 }

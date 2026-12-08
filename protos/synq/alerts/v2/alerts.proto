@@ -8,6 +8,7 @@ import "synq/alerts/templates/v2/templates.proto";
 import "synq/alerts/v2/targets.proto";
 import "synq/incidents/v1/incidents.proto";
 import "synq/queries/v1/query.proto";
+import "synq/v1/config.proto";
 import "synq/v1/severity.proto";
 
 option go_package = "github.com/getsynq/api/alerts/v2";
@@ -68,9 +69,10 @@ message Alert {
   }
 
   // Namespace of the configuration-as-code config this alert was deployed from,
-  // unset otherwise. Immutable after creation; an empty string is the config of a
-  // deploy that declares no namespace. To move an alert to another config,
-  // delete it and recreate it under the same `fqn`. The monitor, SQL test and
+  // unset otherwise. An empty string is the config of a deploy that declares no
+  // namespace. A write with a namespace adopts an alert with no namespace. To
+  // move an alert to another config, upsert it with
+  // `UpsertRequest.expected_config_namespace`. The monitor, SQL test and
   // deployment rule APIs call the same value `config_id`; alerts name it a
   // namespace because an alert is itself an alert configuration, so a
   // `config_id` would read as the alert's own id.
@@ -79,6 +81,10 @@ message Alert {
   // Output-only opaque tag, changed by every write. Pass it back as `etag` on a
   // write to guard against overwriting a concurrent change.
   string etag = 15;
+
+  // Output-only. Where the config that last wrote `config_namespace` is, with
+  // the time of that write. Unset if the write sent no origin.
+  synq.v1.ConfigOrigin config_origin = 16;
 }
 
 // Owner attributes an alert to an owner and ownership. Only entity-scoped alerts

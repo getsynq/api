@@ -7,6 +7,7 @@ import "google/api/annotations.proto";
 import "synq/alerts/templates/v2/templates.proto";
 import "synq/alerts/v2/alerts.proto";
 import "synq/alerts/v2/targets.proto";
+import "synq/v1/config.proto";
 import "synq/v1/scope_authorization.proto";
 
 option go_package = "github.com/getsynq/api/alerts/services/v2";
@@ -282,10 +283,11 @@ message CreateResponse {
 // `template` clears it and the targets replace the stored ones. The only
 // exception is `is_disabled`, described on the field.
 //
-// The alert kind, the `owner` inside it, and `config_namespace` are fixed when an alert
-// is created. When an alert already holds `fqn` and any of them differs from the
-// stored value, the request fails with FAILED_PRECONDITION and nothing is
-// written; to change one, delete the alert and upsert it again.
+// The alert kind and the `owner` inside it are fixed when an alert is created.
+// When an alert already holds `fqn` and either of them differs from the stored
+// value, the request fails with FAILED_PRECONDITION and nothing is written; to
+// change one, delete the alert and upsert it again. `config_namespace` follows
+// the rules on the field.
 //
 // The trigger is stored as sent, as with Create. A `query` read back from the
 // API carries parts it cannot express as `unsupported`, so to write a stored
@@ -326,11 +328,21 @@ message UpsertRequest {
     synq.alerts.v2.IncidentLifecycleAlert incident_lifecycle = 6;
   }
 
-  // Namespace of the config that owns this alert when deployed from
-  // configuration as code (see `Alert.config_namespace`); omit it for an alert
-  // authored directly. Cannot be combined with `owner.ownership_id`. For an
-  // existing alert it must equal the stored value, where omitted and the empty
-  // string are different values.
+  // The namespace of the configuration-as-code config that sends this write
+  // (see `Alert.config_namespace`). Omit it for a write that no config makes.
+  // Cannot be combined with `owner.ownership_id`. The server compares it with
+  // the namespace that is stored on the alert that holds `fqn`. Omitted and the
+  // empty string are different values.
+  //
+  // - Stored unset, request unset: the write succeeds.
+  // - Stored unset, request set: the write succeeds and stores the namespace.
+  //   This adopts an alert made in the app.
+  // - Stored set, request equal: the write succeeds.
+  // - Stored set, request different or unset: the write fails with
+  //   FAILED_PRECONDITION. The error names the stored namespace and origin.
+  //
+  // A write from the app or from the MCP server that sets neither this field
+  // nor `expected_config_namespace` keeps the stored namespace.
   optional string config_namespace = 7;
 
   // Whether the alert is paused. When omitted, a new alert is created enabled
@@ -342,6 +354,26 @@ message UpsertRequest {
   // Optional optimistic-concurrency guard: the write fails with ABORTED if the alert
   // holding `fqn` was modified since this etag was read, or no longer exists.
   optional string etag = 9;
+
+  // The config namespace that the caller expects is stored on the alert that
+  // holds `fqn`. Set it to move the alert to `config_namespace` from another
+  // namespace: a take over. If it equals the stored namespace, the write
+  // succeeds and stores `config_namespace`, set or unset. If not, or if no
+  // alert holds `fqn`, the write fails with FAILED_PRECONDITION. This is a
+  // compare and set, as `etag` is: two writes that take over one alert cannot
+  // both succeed.
+  optional string expected_config_namespace = 10;
+
+  // Where the config that sends this write is. The server stores it with the
+  // time of the write. If omitted, a write that changes the namespace clears
+  // the stored origin, and other writes keep it.
+  synq.v1.ConfigOrigin config_origin = 11;
+
+  // If true, the server does all checks of the write and writes nothing. The
+  // response is the same as for a write, or the same error: `alert` is the
+  // alert as the write would store it, and `created` tells if the write would
+  // create it.
+  bool validate_only = 12;
 }
 
 // UpsertResponse returns the stored alert after the write.
@@ -381,6 +413,12 @@ message RenameRequest {
   // Optional optimistic-concurrency guard. When set, the write fails with a
   // conflict (ABORTED) if the alert was modified since this etag was read.
   optional string etag = 3;
+
+  // The namespace of the configuration-as-code config that sends this write.
+  // The server compares it with the namespace that is stored on the alert,
+  // with the rules of `UpsertRequest.config_namespace`. This write never
+  // changes the stored namespace.
+  optional string config_namespace = 4;
 }
 
 // RenameResponse returns the renamed alert configuration.
@@ -401,6 +439,12 @@ message UpdateTargetsRequest {
   // Optional optimistic-concurrency guard. When set, the write fails with a
   // conflict (ABORTED) if the alert was modified since this etag was read.
   optional string etag = 3;
+
+  // The namespace of the configuration-as-code config that sends this write.
+  // The server compares it with the namespace that is stored on the alert,
+  // with the rules of `UpsertRequest.config_namespace`. This write never
+  // changes the stored namespace.
+  optional string config_namespace = 4;
 }
 
 // UpdateTargetsResponse returns the updated alert configuration.
@@ -449,6 +493,12 @@ message UpdateSettingsRequest {
   // Optional optimistic-concurrency guard. When set, the write fails with a
   // conflict (ABORTED) if the alert was modified since this etag was read.
   optional string etag = 6;
+
+  // The namespace of the configuration-as-code config that sends this write.
+  // The server compares it with the namespace that is stored on the alert,
+  // with the rules of `UpsertRequest.config_namespace`. This write never
+  // changes the stored namespace.
+  optional string config_namespace = 7;
 }
 
 // UpdateSettingsResponse returns the updated alert configuration.
@@ -470,6 +520,12 @@ message UpdateTemplateRequest {
   // Optional optimistic-concurrency guard. When set, the write fails with a
   // conflict (ABORTED) if the alert was modified since this etag was read.
   optional string etag = 3;
+
+  // The namespace of the configuration-as-code config that sends this write.
+  // The server compares it with the namespace that is stored on the alert,
+  // with the rules of `UpsertRequest.config_namespace`. This write never
+  // changes the stored namespace.
+  optional string config_namespace = 4;
 }
 
 // UpdateTemplateResponse returns the updated alert configuration.
@@ -487,6 +543,11 @@ message DeleteRequest {
   // Optional optimistic-concurrency guard. When set, the delete fails with a
   // conflict (ABORTED) if the alert was modified since this etag was read.
   optional string etag = 2;
+
+  // The namespace of the configuration-as-code config that sends this delete.
+  // The server compares it with the namespace that is stored on the alert, with
+  // the rules of `UpsertRequest.config_namespace`.
+  optional string config_namespace = 3;
 }
 
 // DeleteResponse confirms the deletion (empty response).
@@ -507,6 +568,12 @@ message ToggleEnabledRequest {
   // Optional optimistic-concurrency guard. When set, the write fails with a
   // conflict (ABORTED) if the alert was modified since this etag was read.
   optional string etag = 3;
+
+  // The namespace of the configuration-as-code config that sends this write.
+  // The server compares it with the namespace that is stored on the alert,
+  // with the rules of `UpsertRequest.config_namespace`. This write never
+  // changes the stored namespace.
+  optional string config_namespace = 4;
 }
 
 // ToggleEnabledResponse confirms the toggle operation (empty response).

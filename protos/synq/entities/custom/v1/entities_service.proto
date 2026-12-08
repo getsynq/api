@@ -73,6 +73,28 @@ message UpsertEntityRequest {
   // example when a tool writes on behalf of a user. Read it back as the
   // entity's updated_by.
   synq.issues.actor.v1.Actor actor = 2;
+
+  // The folder of the entity in the browser. Omit it to keep the folder of
+  // the entity: a new entity then has no folder. Send a folder with no names to
+  // put the entity at the top of the custom entities. Read the folder with the
+  // browser APIs, as for any other entity.
+  optional Folder folder = 3;
+}
+
+// Folder is the folder of a custom entity in the browser.
+message Folder {
+  // The folder names, root first. For example ["Finance", "Reports"] puts the
+  // entity in the folder Reports, in the folder Finance. Custom entities with
+  // the same names are in the same folder.
+  repeated string names = 1 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
 }
 
 // UpsertEntityResponse is the response message for the UpsertEntity method.
