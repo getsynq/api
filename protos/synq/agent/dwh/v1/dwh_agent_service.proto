@@ -53,6 +53,8 @@ message Hello {
     // the user: a user name, a service account's email, a service principal's client id. Empty
     // when the configuration names none and only the credential knows it, such as an access token.
     string login = 7;
+    // The connection enables table lineage, so it accepts FetchLineageCommand.
+    bool fetch_table_lineage = 8;
   }
   repeated AvailableConnection available_connections = 4;
 }

@@ -31,6 +31,7 @@ message AgentTask {
     FetchSegmentsCommand fetch_segments = 7;
     FetchMetricsCommand fetch_metrics = 9;
     FetchTableStatsCommand fetch_table_stats = 13;
+    FetchLineageCommand fetch_lineage = 14;
   }
 }
 
@@ -45,6 +46,10 @@ message AgentTaskData {
 message FetchFullCatalogCommand {}
 
 message FetchFullMetricsCommand {}
+
+// Reads the table lineage the warehouse records and uploads it. The agent runs it only
+// for a connection that enables table lineage in its configuration.
+message FetchLineageCommand {}
 
 message FetchSegmentsCommand {
   SqlQuery sql_query = 1 [(buf.validate.field) = {required: true}];

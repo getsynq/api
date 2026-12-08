@@ -48,6 +48,12 @@ message Ownership {
 
   // When the ownership was soft-deleted, if it has been. Output-only.
   optional google.protobuf.Timestamp deleted_at = 9;
+
+  // The config namespace of the owner (`Owner.config_namespace`). An ownership
+  // has no namespace of its own: the namespace of its owner applies to every
+  // write of the ownership. Read it here to check the namespace without the
+  // scope to read owners. Unset when the owner has no namespace. Output-only.
+  optional string owner_config_namespace = 10;
 }
 
 // The set of assets an ownership covers.

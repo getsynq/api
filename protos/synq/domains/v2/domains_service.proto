@@ -7,6 +7,7 @@ import "google/api/annotations.proto";
 import "synq/domains/v2/domain.proto";
 import "synq/domains/v2/domain_definition.proto";
 import "synq/issues/actor/v1/actor.proto";
+import "synq/v1/config.proto";
 import "synq/v1/pagination.proto";
 import "synq/v1/scope_authorization.proto";
 
@@ -199,6 +200,37 @@ message UpsertRequest {
   // Who is performing this write. Optional — identity is completed from the
   // calling credentials; set it to attribute the change on behalf of a user.
   synq.issues.actor.v1.Actor actor = 8;
+
+  // The namespace of the configuration-as-code config that sends this write.
+  // Omit it for a write that no config makes. The server compares it with the
+  // namespace that is stored on the domain:
+  //
+  // - Stored unset, request unset: the write succeeds.
+  // - Stored unset, request set: the write succeeds and stores the namespace.
+  // - Stored set, request equal: the write succeeds.
+  // - Stored set, request different or unset: the write fails with
+  //   FAILED_PRECONDITION. The error names the stored namespace and origin.
+  //
+  // A write from the app or from the MCP server that sets neither this field
+  // nor `expected_config_namespace` keeps the stored namespace.
+  optional string config_namespace = 9;
+
+  // The config namespace that the caller expects is stored on the domain. Set
+  // it to move the domain to `config_namespace` from another namespace: a take
+  // over. If it equals the stored namespace, the write succeeds and stores
+  // `config_namespace`, set or unset. If not, the write fails with
+  // FAILED_PRECONDITION. This is a compare and set, as `etag` is: two writes
+  // that take over one domain cannot both succeed.
+  optional string expected_config_namespace = 10;
+
+  // Where the config that sends this write is. The server stores it with the
+  // time of the write. If omitted, a write that changes the namespace clears
+  // the stored origin, and other writes keep it.
+  synq.v1.ConfigOrigin config_origin = 11;
+
+  // If true, the server does all checks of the write and writes nothing. The
+  // response is the same as for a write, or the same error.
+  bool validate_only = 12;
 }
 
 message UpsertResponse {
@@ -239,6 +271,9 @@ message ListRequest {
   bool include_deleted = 3;
   // Omit the membership definition from each domain.
   bool exclude_definition = 4;
+  // Return only the domains that a config of these namespaces writes. Omit it
+  // to return domains with any namespace and with no namespace.
+  optional synq.v1.ConfigNamespacesFilter config_namespaces_filter = 5;
 }
 
 message ListResponse {
@@ -269,6 +304,11 @@ message DeleteRequest {
   bool purge = 2;
   // Optional optimistic-concurrency guard.
   optional string etag = 3;
+  // The namespace of the configuration-as-code config that sends this delete.
+  // The server compares it with the namespace that is stored on the domain,
+  // with the rules of `UpsertRequest.config_namespace`. This call never stores
+  // a namespace.
+  optional string config_namespace = 4;
 }
 
 message DeleteResponse {}
@@ -284,6 +324,11 @@ message SetDefinitionRequest {
   // Who is performing this write. Optional — identity is completed from the
   // calling credentials; set it to attribute the change on behalf of a user.
   synq.issues.actor.v1.Actor actor = 4;
+  // The namespace of the configuration-as-code config that sends this write.
+  // The server compares it with the namespace that is stored on the domain,
+  // with the rules of `UpsertRequest.config_namespace`. This call never stores
+  // a namespace.
+  optional string config_namespace = 5;
 }
 
 message SetDefinitionResponse {
@@ -302,6 +347,11 @@ message UpsertDefinitionPartRequest {
   // Who is performing this write. Optional — identity is completed from the
   // calling credentials; set it to attribute the change on behalf of a user.
   synq.issues.actor.v1.Actor actor = 4;
+  // The namespace of the configuration-as-code config that sends this write.
+  // The server compares it with the namespace that is stored on the domain,
+  // with the rules of `UpsertRequest.config_namespace`. This call never stores
+  // a namespace.
+  optional string config_namespace = 5;
 }
 
 message UpsertDefinitionPartResponse {
@@ -323,6 +373,11 @@ message RemoveDefinitionPartRequest {
   // Who is performing this write. Optional — identity is completed from the
   // calling credentials; set it to attribute the change on behalf of a user.
   synq.issues.actor.v1.Actor actor = 4;
+  // The namespace of the configuration-as-code config that sends this write.
+  // The server compares it with the namespace that is stored on the domain,
+  // with the rules of `UpsertRequest.config_namespace`. This call never stores
+  // a namespace.
+  optional string config_namespace = 5;
 }
 
 message RemoveDefinitionPartResponse {

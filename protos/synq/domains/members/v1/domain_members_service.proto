@@ -36,28 +36,46 @@ service DomainMembersService {
   }
 
   // List domain members.
+  //
+  // A client that may add and remove domain members (`SCOPE_USER_ASSIGN`) can
+  // also read them, so it can compare the members it manages with the stored
+  // ones.
   rpc ListDomainMembers(ListDomainMembersRequest) returns (ListDomainMembersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (synq.v1.scope_authorization) = {
-      scopes: [SCOPE_USER_READ]
+      scopes: [
+        SCOPE_USER_READ,
+        SCOPE_USER_ASSIGN
+      ]
     };
     option (google.api.http) = {get: "/api/domains/members/v1/{domain_id}/members"};
   }
 
   // List domains for the given user.
+  //
+  // Accepts `SCOPE_USER_ASSIGN` for the same reason as `ListDomainMembers`.
   rpc ListUserDomains(ListUserDomainsRequest) returns (ListUserDomainsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (synq.v1.scope_authorization) = {
-      scopes: [SCOPE_USER_READ]
+      scopes: [
+        SCOPE_USER_READ,
+        SCOPE_USER_ASSIGN
+      ]
     };
     option (google.api.http) = {get: "/api/domains/members/v1/users/{user_id}/domains"};
   }
 
-  // Set default domain for user.
+  // Set the default domain of a user, among the domains the user is a member
+  // of. It changes the membership of any user of the workspace, so it takes the
+  // scope that manages domain members (`SCOPE_USER_ASSIGN`) or the users
+  // themselves (`SCOPE_USER_EDIT`). A read scope is not enough.
   rpc SetDefaultUserDomain(SetDefaultUserDomainRequest) returns (SetDefaultUserDomainResponse) {
     option idempotency_level = IDEMPOTENT;
     option (synq.v1.scope_authorization) = {
-      scopes: [SCOPE_USER_READ]
+      scopes: [
+        SCOPE_USER_ASSIGN,
+        SCOPE_USER_EDIT
+      ]
     };
     option (google.api.http) = {
       post: "/api/domains/members/v1/{domain_id}/default-for-user"

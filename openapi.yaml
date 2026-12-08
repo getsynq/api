@@ -11683,6 +11683,14 @@ components:
                     type: string
                     description: Optional optimistic-concurrency guard.
                     nullable: true
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this delete.
+                         The server compares it with the namespace that is stored on the domain,
+                         with the rules of `UpsertRequest.config_namespace`. This call never stores
+                         a namespace.
+                    nullable: true
             title: DeleteRequest
             additionalProperties: false
         synq.domains.v2.DeleteResponse:
@@ -11741,6 +11749,20 @@ components:
                     description: When the domain was soft-deleted, if it has been. Output-only.
                     nullable: true
                     $ref: '#/components/schemas/google.protobuf.Timestamp'
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that writes this domain.
+                         Unset for a domain that no config writes. A write that names another
+                         namespace fails (see `UpsertRequest.config_namespace`). The namespace
+                         `opentofu` is for the OpenTofu and Terraform provider. The namespace `app`
+                         is for a domain that a user detached from its config in the app.
+                    nullable: true
+                configOrigin:
+                    description: |-
+                        Where the config that wrote this domain is, and the time of that write.
+                         Unset if the last write that set the namespace sent no origin.
+                    $ref: '#/components/schemas/synq.v1.ConfigOrigin'
             title: Domain
             additionalProperties: false
             description: |-
@@ -11995,6 +12017,12 @@ components:
                 excludeDefinition:
                     type: boolean
                     description: Omit the membership definition from each domain.
+                configNamespacesFilter:
+                    description: |-
+                        Return only the domains that a config of these namespaces writes. Omit it
+                         to return domains with any namespace and with no namespace.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.v1.ConfigNamespacesFilter'
             title: ListRequest
             additionalProperties: false
         synq.domains.v2.ListResponse:
@@ -12033,6 +12061,14 @@ components:
                         Who is performing this write. Optional — identity is completed from the
                          calling credentials; set it to attribute the change on behalf of a user.
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         The server compares it with the namespace that is stored on the domain,
+                         with the rules of `UpsertRequest.config_namespace`. This call never stores
+                         a namespace.
+                    nullable: true
             title: RemoveDefinitionPartRequest
             additionalProperties: false
         synq.domains.v2.RemoveDefinitionPartResponse:
@@ -12064,6 +12100,14 @@ components:
                         Who is performing this write. Optional — identity is completed from the
                          calling credentials; set it to attribute the change on behalf of a user.
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         The server compares it with the namespace that is stored on the domain,
+                         with the rules of `UpsertRequest.config_namespace`. This call never stores
+                         a namespace.
+                    nullable: true
             title: SetDefinitionRequest
             additionalProperties: false
         synq.domains.v2.SetDefinitionResponse:
@@ -12095,6 +12139,14 @@ components:
                         Who is performing this write. Optional — identity is completed from the
                          calling credentials; set it to attribute the change on behalf of a user.
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         The server compares it with the namespace that is stored on the domain,
+                         with the rules of `UpsertRequest.config_namespace`. This call never stores
+                         a namespace.
+                    nullable: true
             title: UpsertDefinitionPartRequest
             additionalProperties: false
         synq.domains.v2.UpsertDefinitionPartResponse:
@@ -12159,6 +12211,43 @@ components:
                         Who is performing this write. Optional — identity is completed from the
                          calling credentials; set it to attribute the change on behalf of a user.
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                configNamespace:
+                    type: string
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         Omit it for a write that no config makes. The server compares it with the
+                         namespace that is stored on the domain:
+
+                         - Stored unset, request unset: the write succeeds.
+                         - Stored unset, request set: the write succeeds and stores the namespace.
+                         - Stored set, request equal: the write succeeds.
+                         - Stored set, request different or unset: the write fails with
+                           FAILED_PRECONDITION. The error names the stored namespace and origin.
+
+                         A write from the app or from the MCP server that sets neither this field
+                         nor `expected_config_namespace` keeps the stored namespace.
+                    nullable: true
+                expectedConfigNamespace:
+                    type: string
+                    description: |-
+                        The config namespace that the caller expects is stored on the domain. Set
+                         it to move the domain to `config_namespace` from another namespace: a take
+                         over. If it equals the stored namespace, the write succeeds and stores
+                         `config_namespace`, set or unset. If not, the write fails with
+                         FAILED_PRECONDITION. This is a compare and set, as `etag` is: two writes
+                         that take over one domain cannot both succeed.
+                    nullable: true
+                configOrigin:
+                    description: |-
+                        Where the config that sends this write is. The server stores it with the
+                         time of the write. If omitted, a write that changes the namespace clears
+                         the stored origin, and other writes keep it.
+                    $ref: '#/components/schemas/synq.v1.ConfigOrigin'
+                validateOnly:
+                    type: boolean
+                    description: |-
+                        If true, the server does all checks of the write and writes nothing. The
+                         response is the same as for a write, or the same error.
             title: UpsertRequest
             additionalProperties: false
         synq.domains.v2.UpsertResponse:
@@ -35322,6 +35411,14 @@ components:
                     description: When the ownership was soft-deleted, if it has been. Output-only.
                     nullable: true
                     $ref: '#/components/schemas/google.protobuf.Timestamp'
+                ownerConfigNamespace:
+                    type: string
+                    description: |-
+                        The config namespace of the owner (`Owner.config_namespace`). An ownership
+                         has no namespace of its own: the namespace of its owner applies to every
+                         write of the ownership. Read it here to check the namespace without the
+                         scope to read owners. Unset when the owner has no namespace. Output-only.
+                    nullable: true
             title: Ownership
             additionalProperties: false
             description: |-
@@ -36830,7 +36927,8 @@ components:
                     description: |-
                         The compiled structured query. Pass it verbatim to any public API that
                          accepts a `synq.queries.v1.Query` (for example a folder browse `filter`),
-                         or to `ResolveQuery.query` to evaluate it.
+                         or to `ResolveQuery.query` to evaluate it. Unset when the caller cannot read
+                         entities (see `TranslateResolverQl`).
                     $ref: '#/components/schemas/synq.queries.v1.Query'
                 renderedResolverQl:
                     type: string
@@ -46510,7 +46608,10 @@ paths:
             tags:
                 - synq.domains.members.v1.DomainMembersService
             summary: ListUserDomains
-            description: List domains for the given user.
+            description: |-
+                List domains for the given user.
+
+                 Accepts `SCOPE_USER_ASSIGN` for the same reason as `ListDomainMembers`.
             operationId: synq.domains.members.v1.DomainMembersService.ListUserDomains
             parameters:
                 - name: user_id
@@ -46532,7 +46633,11 @@ paths:
             tags:
                 - synq.domains.members.v1.DomainMembersService
             summary: SetDefaultUserDomain
-            description: Set default domain for user.
+            description: |-
+                Set the default domain of a user, among the domains the user is a member
+                 of. It changes the membership of any user of the workspace, so it takes the
+                 scope that manages domain members (`SCOPE_USER_ASSIGN`) or the users
+                 themselves (`SCOPE_USER_EDIT`). A read scope is not enough.
             operationId: synq.domains.members.v1.DomainMembersService.SetDefaultUserDomain
             parameters:
                 - name: domain_id
@@ -46568,7 +46673,12 @@ paths:
             tags:
                 - synq.domains.members.v1.DomainMembersService
             summary: ListDomainMembers
-            description: List domain members.
+            description: |-
+                List domain members.
+
+                 A client that may add and remove domain members (`SCOPE_USER_ASSIGN`) can
+                 also read them, so it can compare the members it manages with the stored
+                 ones.
             operationId: synq.domains.members.v1.DomainMembersService.ListDomainMembers
             parameters:
                 - name: domain_id
@@ -46929,6 +47039,23 @@ paths:
                     type: boolean
                     title: exclude_definition
                     description: Omit the membership definition from each domain.
+                - name: configNamespacesFilter.namespaces
+                  in: query
+                  description: |-
+                    The config namespaces to match. If this list is empty, the filter matches
+                     each object that has a config namespace. An empty string matches the
+                     namespace of a config that declares no namespace.
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                        maxItems: 100
+                    title: namespaces
+                    maxItems: 100
+                    description: |-
+                        The config namespaces to match. If this list is empty, the filter matches
+                         each object that has a config namespace. An empty string matches the
+                         namespace of a config that declares no namespace.
             responses:
                 "200":
                     description: Success
@@ -47060,6 +47187,15 @@ paths:
                                         Who is performing this write. Optional — identity is completed from the
                                          calling credentials; set it to attribute the change on behalf of a user.
                                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                                configNamespace:
+                                    type: string
+                                    title: config_namespace
+                                    description: |-
+                                        The namespace of the configuration-as-code config that sends this write.
+                                         The server compares it with the namespace that is stored on the domain,
+                                         with the rules of `UpsertRequest.config_namespace`. This call never stores
+                                         a namespace.
+                                    nullable: true
                             title: SetDefinitionRequest
                             additionalProperties: false
                 required: true
@@ -47110,6 +47246,15 @@ paths:
                                         Who is performing this write. Optional — identity is completed from the
                                          calling credentials; set it to attribute the change on behalf of a user.
                                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                                configNamespace:
+                                    type: string
+                                    title: config_namespace
+                                    description: |-
+                                        The namespace of the configuration-as-code config that sends this write.
+                                         The server compares it with the namespace that is stored on the domain,
+                                         with the rules of `UpsertRequest.config_namespace`. This call never stores
+                                         a namespace.
+                                    nullable: true
                             title: UpsertDefinitionPartRequest
                             additionalProperties: false
                 required: true
@@ -47192,6 +47337,21 @@ paths:
                   schema:
                     title: via
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor.Via'
+                - name: configNamespace
+                  in: query
+                  description: |-
+                    The namespace of the configuration-as-code config that sends this write.
+                     The server compares it with the namespace that is stored on the domain,
+                     with the rules of `UpsertRequest.config_namespace`. This call never stores
+                     a namespace.
+                  schema:
+                    type: string
+                    title: config_namespace
+                    description: |-
+                        The namespace of the configuration-as-code config that sends this write.
+                         The server compares it with the namespace that is stored on the domain,
+                         with the rules of `UpsertRequest.config_namespace`. This call never stores
+                         a namespace.
             responses:
                 "200":
                     description: Success
@@ -64914,6 +65074,16 @@ paths:
                  `ResolveQuery`, it does not evaluate the query against the catalog. A
                  syntactically invalid or uncompilable expression fails with
                  INVALID_ARGUMENT.
+
+                 No permission is needed beyond being authenticated. A client that writes a
+                 selection (an ownership, a data product, a domain, an alert or a deployment
+                 rule) compares its own text with the stored `rendered_resolver_ql`, and it
+                 can do that with only the scope of the object it writes.
+
+                 The structured `query` names the data platforms of your integrations, so it
+                 is returned only to a caller that can read entities (`SCOPE_ENTITY_READ`,
+                 `SCOPE_MCP_READ` or `SCOPE_SRE_AGENT`). Any other caller gets only
+                 `rendered_resolver_ql`.
             operationId: synq.queries.v1.QueriesService.TranslateResolverQl
             requestBody:
                 content:
@@ -68331,8 +68501,9 @@ tags:
              rather than against a table baked into your client.
 
          All three authenticate and resolve your workspace from your credentials.
-         `DescribeResolverQl` additionally needs no permission of its own, so any
-         credential can read it; the other two read the catalog and are scoped.
+         `DescribeResolverQl` and `TranslateResolverQl` need no permission of their
+         own, so any credential can call them. `ResolveQuery` reads the catalog and is
+         scoped.
     - name: synq.recommendations.v1.RecommendationsService
       description: |-
         RecommendationsService lists the changes Coalesce Quality recommends you

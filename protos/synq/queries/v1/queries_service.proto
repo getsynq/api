@@ -32,8 +32,9 @@ option go_package = "github.com/getsynq/api/queries/v1";
 //     rather than against a table baked into your client.
 //
 // All three authenticate and resolve your workspace from your credentials.
-// `DescribeResolverQl` additionally needs no permission of its own, so any
-// credential can read it; the other two read the catalog and are scoped.
+// `DescribeResolverQl` and `TranslateResolverQl` need no permission of their
+// own, so any credential can call them. `ResolveQuery` reads the catalog and is
+// scoped.
 service QueriesService {
   // Describe the ResolverQL this deployment accepts: every function with its
   // arguments and documentation, the category order to group them by, and the
@@ -67,15 +68,18 @@ service QueriesService {
   // `ResolveQuery`, it does not evaluate the query against the catalog. A
   // syntactically invalid or uncompilable expression fails with
   // INVALID_ARGUMENT.
+  //
+  // No permission is needed beyond being authenticated. A client that writes a
+  // selection (an ownership, a data product, a domain, an alert or a deployment
+  // rule) compares its own text with the stored `rendered_resolver_ql`, and it
+  // can do that with only the scope of the object it writes.
+  //
+  // The structured `query` names the data platforms of your integrations, so it
+  // is returned only to a caller that can read entities (`SCOPE_ENTITY_READ`,
+  // `SCOPE_MCP_READ` or `SCOPE_SRE_AGENT`). Any other caller gets only
+  // `rendered_resolver_ql`.
   rpc TranslateResolverQl(TranslateResolverQlRequest) returns (TranslateResolverQlResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
-    option (synq.v1.scope_authorization) = {
-      scopes: [
-        SCOPE_ENTITY_READ,
-        SCOPE_SRE_AGENT,
-        SCOPE_MCP_READ
-      ]
-    };
     option (google.api.http) = {
       post: "/api/queries/v1/translate-resolver-ql"
       body: "*"
@@ -128,7 +132,8 @@ message TranslateResolverQlRequest {
 message TranslateResolverQlResponse {
   // The compiled structured query. Pass it verbatim to any public API that
   // accepts a `synq.queries.v1.Query` (for example a folder browse `filter`),
-  // or to `ResolveQuery.query` to evaluate it.
+  // or to `ResolveQuery.query` to evaluate it. Unset when the caller cannot read
+  // entities (see `TranslateResolverQl`).
   Query query = 1;
 
   // The compiled query rendered back to canonical ResolverQL. Empty when the

@@ -170,7 +170,6 @@ View entities such as tables, dashboards, and jobs, along with their metadata.
 | `GetEntityMetrics`<br/>_synq.monitors.predictions.v1.MonitorPredictionsService_<br/>`GET /api/monitors/predictions/v1/entity-metrics` | Returns raw metric timeseries for an entity. |
 | `GenerateQuery`<br/>_synq.queries.v1.NLQueryService_<br/>`POST /api/queries/v1/generate` | Generate a Query from a natural language description. |
 | `ResolveQuery`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/resolve` | Evaluate a selection and return the matched entity ids, paginated. |
-| `TranslateResolverQl`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/translate-resolver-ql` | Compile a ResolverQL expression into a structured public `Query`. |
 
 ## Edit Entity Types
 
@@ -430,6 +429,7 @@ Manage workspace members, including inviting users and updating their roles.
 
 | Method | Description |
 | ------ | ----------- |
+| `SetDefaultUserDomain`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/default-for-user` | Set the default domain of a user, among the domains the user is a member of. |
 | `AddUserRole`<br/>_synq.users.v1.UsersService_<br/>`POST /api/users/v1/roles` | Grants a role to a user in the workspace. |
 | `BatchSetUserRoles`<br/>_synq.users.v1.UsersService_<br/>`POST /api/users/v1/roles/batch-set` | Sets the roles of up to 100 users in the workspace in one call. |
 | `DeleteUserAliases`<br/>_synq.users.v1.UsersService_<br/>`POST /api/users/v1/aliases/delete` | Removes aliases from users. |
@@ -446,7 +446,6 @@ View workspace members and their roles.
 | ------ | ----------- |
 | `ListDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/{domain_id}/members` | List domain members. |
 | `ListUserDomains`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/users/{user_id}/domains` | List domains for the given user. |
-| `SetDefaultUserDomain`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/default-for-user` | Set default domain for user. |
 | `BatchGetUsers`<br/>_synq.users.v1.UsersService_<br/>`POST /api/users/v1/batch-get` |  |
 | `GetByAlias`<br/>_synq.users.v1.UsersService_<br/>`POST /api/users/v1/by-alias` |  |
 | `GetByEmail`<br/>_synq.users.v1.UsersService_<br/>`GET /api/users/v1/by-email` |  |
@@ -463,7 +462,10 @@ Assign users as owners of entities, issues, and other resources.
 | Method | Description |
 | ------ | ----------- |
 | `AddDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/members` | Add domain members. |
+| `ListDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/{domain_id}/members` | List domain members. |
+| `ListUserDomains`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/users/{user_id}/domains` | List domains for the given user. |
 | `RemoveDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/members/remove` | Remove domain members. |
+| `SetDefaultUserDomain`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/default-for-user` | Set the default domain of a user, among the domains the user is a member of. |
 
 ## Read Monitors
 
@@ -899,7 +901,6 @@ Use any read-only MCP (Model Context Protocol) tool, including tools added in th
 | `ListOwners`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1` | List the owners in the workspace, paginated. |
 | `ListOwnerships`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1/{owner_id}/ownerships` | List the ownerships of an owner, paginated. |
 | `ResolveQuery`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/resolve` | Evaluate a selection and return the matched entity ids, paginated. |
-| `TranslateResolverQl`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/translate-resolver-ql` | Compile a ResolverQL expression into a structured public `Query`. |
 | `BatchGetRecommendations`<br/>_synq.recommendations.v1.RecommendationsService_<br/>`POST /api/recommendations/v1/by-id` | Fetch recommendations by id. |
 | `ListRecommendations`<br/>_synq.recommendations.v1.RecommendationsService_<br/>`GET /api/recommendations/v1` | List the ids of the workspace's recommendations, optionally limited by target and state. |
 | `BatchGet`<br/>_synq.savedviews.v1.SavedViewsService_<br/>`POST /api/saved-views/v1/batch-get` | Fetch multiple saved views by id. |
@@ -1443,10 +1444,10 @@ Every public API method that a client or token can call, and the scopes that all
 | `RetryDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/retry` | `SCOPE_DESCRIPTION_EDITS_EDIT` |
 | `UpsertDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha` | `SCOPE_DESCRIPTION_EDITS_EDIT` |
 | `AddDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/members` | `SCOPE_USER_ASSIGN` |
-| `ListDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/{domain_id}/members` | `SCOPE_USER_READ` |
-| `ListUserDomains`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/users/{user_id}/domains` | `SCOPE_USER_READ` |
+| `ListDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/{domain_id}/members` | `SCOPE_USER_READ`<br/>`SCOPE_USER_ASSIGN` |
+| `ListUserDomains`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`GET /api/domains/members/v1/users/{user_id}/domains` | `SCOPE_USER_READ`<br/>`SCOPE_USER_ASSIGN` |
 | `RemoveDomainMembers`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/members/remove` | `SCOPE_USER_ASSIGN` |
-| `SetDefaultUserDomain`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/default-for-user` | `SCOPE_USER_READ` |
+| `SetDefaultUserDomain`<br/>_synq.domains.members.v1.DomainMembersService_<br/>`POST /api/domains/members/v1/{domain_id}/default-for-user` | `SCOPE_USER_ASSIGN`<br/>`SCOPE_USER_EDIT` |
 | `BatchGet`<br/>_synq.domains.v1.DomainsService_<br/>`POST /api/domains/v1/batch-get` | `SCOPE_DOMAIN_READ` |
 | `Delete`<br/>_synq.domains.v1.DomainsService_<br/>`POST /api/domains/v1/delete` | `SCOPE_DOMAIN_EDIT` |
 | `FetchDomainWithSubDomains`<br/>_synq.domains.v1.DomainsService_<br/>`GET /api/domains/v1/{domain_id}/sub-domains` | `SCOPE_DOMAIN_READ` |
@@ -1702,7 +1703,7 @@ Every public API method that a client or token can call, and the scopes that all
 | `GenerateQuery`<br/>_synq.queries.v1.NLQueryService_<br/>`POST /api/queries/v1/generate` | `SCOPE_ENTITY_READ` |
 | `DescribeResolverQl`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/describe-resolver-ql` | — |
 | `ResolveQuery`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/resolve` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
-| `TranslateResolverQl`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/translate-resolver-ql` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
+| `TranslateResolverQl`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/translate-resolver-ql` | — |
 | `BatchGetRecommendations`<br/>_synq.recommendations.v1.RecommendationsService_<br/>`POST /api/recommendations/v1/by-id` | `SCOPE_RECOMMENDATIONS_READ`<br/>`SCOPE_RECOMMENDATIONS_EDIT`<br/>`SCOPE_MCP_READ` |
 | `DismissRecommendation`<br/>_synq.recommendations.v1.RecommendationsService_<br/>`POST /api/recommendations/v1/{recommendation_id}/dismiss` | `SCOPE_RECOMMENDATIONS_EDIT`<br/>`SCOPE_MCP_WRITE` |
 | `IgnoreRecommendation`<br/>_synq.recommendations.v1.RecommendationsService_<br/>`POST /api/recommendations/v1/{recommendation_id}/ignore` | `SCOPE_RECOMMENDATIONS_EDIT`<br/>`SCOPE_MCP_WRITE` |

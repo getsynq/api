@@ -260,6 +260,9 @@ message SnowflakeConf {
   // Read table row counts, sizes and last change times from ACCOUNT_USAGE. Freshness is then up
   // to three hours late.
   optional bool table_metrics_from_account_usage = 14;
+  // Read table lineage with SNOWFLAKE.CORE.GET_LINEAGE, one query per table changed since the
+  // last read, and upload it. Needs Snowflake Enterprise Edition.
+  optional bool fetch_table_lineage = 15;
 }
 
 // Trino specific configuration
