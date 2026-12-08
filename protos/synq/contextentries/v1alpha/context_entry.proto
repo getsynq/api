@@ -19,10 +19,6 @@ enum ContextEntryKind {
   // "this table loads late on the first day of the month". Set `ends_at` to
   // remove it after a date.
   CONTEXT_ENTRY_KIND_ANNOUNCEMENT = 1;
-  // A description that shows beside the description of the asset, with its
-  // author. It does not replace the description that comes from the source
-  // platform.
-  CONTEXT_ENTRY_KIND_DESCRIPTION = 2;
   // Guidance on how to judge a failure: severity, grouping and business
   // context. It shows on the asset page and on the page of a check, and the
   // triage agent reads it when an issue concerns the entity.
@@ -112,9 +108,10 @@ message ContextEntryContent {
       max_len: 4096
     }];
 
-    // A ProseMirror document: its root node, with `type` "doc". Not accepted
-    // yet: a write with a document fails with INVALID_ARGUMENT, so no entry
-    // holds one.
+    // A ProseMirror document: its root node, with `type` "doc". Its JSON,
+    // without spaces, is at most 8 KiB. The API stores and returns it as
+    // written: it does not check its shape and converts nothing. A reader
+    // that needs Markdown converts it.
     ProsemirrorNode prosemirror_doc = 2;
   }
 }

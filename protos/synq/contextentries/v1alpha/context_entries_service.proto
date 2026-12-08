@@ -23,8 +23,9 @@ option go_package = "github.com/getsynq/api/contextentries/v1alpha";
 // unchanged. Pass the `etag` you last read to guard against overwriting a
 // concurrent edit.
 //
-// A workspace holds at most 500 entries, and the Markdown of one entry holds at
-// most 4096 characters.
+// A workspace holds at most 500 entries. The Markdown of one entry holds at
+// most 4096 characters, and the JSON of a document, without spaces, at most
+// 8 KiB.
 //
 // This package is in initial development and can change.
 service ContextEntriesService {

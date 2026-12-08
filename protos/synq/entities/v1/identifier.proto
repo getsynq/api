@@ -254,11 +254,19 @@ message ClickhouseTableIdentifier {
   string table = 3 [(buf.validate.field).required = true];
 }
 
+// A Databricks table or view, named as in Databricks. For example `workspace`
+// `adb-1234567890123456.7.azuredatabricks.net`, `catalog` `dev`, `schema`
+// `sales` and `table` `orders`. Do not copy the segments of an entity path
+// such as `dbr-adb_1234567890123456::cat-dev::sales::orders` into the fields:
+// the server adds the `dbr-` and `cat-` prefixes itself, so prefixed values
+// name a table that does not exist.
 message DatabricksTableIdentifier {
-  // URL of Databricks workspace
+  // Host name of the Databricks workspace, for example
+  // `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+  // the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
   string workspace = 1 [(buf.validate.field).required = true];
 
-  // Databricks catalog
+  // Databricks catalog, as named in Databricks, for example `dev`.
   string catalog = 2 [(buf.validate.field).required = true];
 
   // Databricks schema

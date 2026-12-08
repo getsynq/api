@@ -74,6 +74,44 @@ message TriggerDatachecksRequest {
 message TriggerDatachecksResponse {
   // Results from all datacheck executions.
   repeated DatacheckResult results = 1;
+
+  // The sent entities on which no datacheck was selected to run, in the order
+  // of `entity_ids` in the request, with the reason. Empty when a datacheck was
+  // selected for every sent entity. An entity sent twice is listed twice. A
+  // selected datacheck that did not start in time is in `results` with an
+  // error status, and its entity is not listed here.
+  repeated EntityWithoutRuns entities_without_runs = 2;
+}
+
+// A sent entity on which no datacheck was selected to run.
+message EntityWithoutRuns {
+  // The identifier exactly as sent in the request.
+  synq.entities.v1.Identifier entity_id = 1;
+
+  // The entity path that the server built from `entity_id`. Checks are found
+  // by this path.
+  string entity_path = 2;
+
+  // Why no datacheck was selected to run on the entity.
+  NoRunReason reason = 3;
+}
+
+// Why no datacheck was selected to run on a sent entity.
+enum NoRunReason {
+  NO_RUN_REASON_UNSPECIFIED = 0;
+
+  // No SQL test or custom monitor uses this entity as input. If you expected a check to run,
+  // compare `entity_path` with the identifier you sent: a wrong identifier
+  // resolves to a path that no check has.
+  NO_RUN_REASON_NO_CHECKS = 1;
+
+  // Checks use this entity as input, but none of them runs on demand: they
+  // all run on a schedule.
+  NO_RUN_REASON_NOT_ON_DEMAND = 2;
+
+  // The only on-demand checks of this entity are marked `after_run`. Set
+  // `include_after_run` to run them.
+  NO_RUN_REASON_AFTER_RUN_ONLY = 3;
 }
 
 // Result of a datacheck execution.

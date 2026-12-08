@@ -6262,9 +6262,10 @@ components:
                     prosemirrorDoc:
                         title: prosemirror_doc
                         description: |-
-                            A ProseMirror document: its root node, with `type` "doc". Not accepted
-                             yet: a write with a document fails with INVALID_ARGUMENT, so no entry
-                             holds one.
+                            A ProseMirror document: its root node, with `type` "doc". Its JSON,
+                             without spaces, is at most 8 KiB. The API stores and returns it as
+                             written: it does not check its shape and converts nothing. A reader
+                             that needs Markdown converts it.
                         $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
                   title: prosemirror_doc
                   required:
@@ -6279,7 +6280,6 @@ components:
             enum:
                 - CONTEXT_ENTRY_KIND_UNSPECIFIED
                 - CONTEXT_ENTRY_KIND_ANNOUNCEMENT
-                - CONTEXT_ENTRY_KIND_DESCRIPTION
                 - CONTEXT_ENTRY_KIND_GUIDANCE
             description: |-
                 The kind of a context entry. The kind decides where a person sees the entry
@@ -9056,6 +9056,23 @@ components:
                 - DATACHECK_STATUS_ERROR
                 - DATACHECK_STATUS_SKIPPED
             description: Result of a datacheck execution.
+        synq.datachecks.v1.EntityWithoutRuns:
+            type: object
+            properties:
+                entityId:
+                    description: The identifier exactly as sent in the request.
+                    $ref: '#/components/schemas/synq.entities.v1.Identifier'
+                entityPath:
+                    type: string
+                    description: |-
+                        The entity path that the server built from `entity_id`. Checks are found
+                         by this path.
+                reason:
+                    description: Why no datacheck was selected to run on the entity.
+                    $ref: '#/components/schemas/synq.datachecks.v1.NoRunReason'
+            title: EntityWithoutRuns
+            additionalProperties: false
+            description: A sent entity on which no datacheck was selected to run.
         synq.datachecks.v1.MonitorPrediction:
             type: object
             properties:
@@ -9107,6 +9124,15 @@ components:
             title: MonitorResult
             additionalProperties: false
             description: Result of a monitor execution.
+        synq.datachecks.v1.NoRunReason:
+            type: string
+            title: NoRunReason
+            enum:
+                - NO_RUN_REASON_UNSPECIFIED
+                - NO_RUN_REASON_NO_CHECKS
+                - NO_RUN_REASON_NOT_ON_DEMAND
+                - NO_RUN_REASON_AFTER_RUN_ONLY
+            description: Why no datacheck was selected to run on a sent entity.
         synq.datachecks.v1.SqlTestResult:
             type: object
             properties:
@@ -9193,6 +9219,16 @@ components:
                     items:
                         $ref: '#/components/schemas/synq.datachecks.v1.DatacheckResult'
                     description: Results from all datacheck executions.
+                entitiesWithoutRuns:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.datachecks.v1.EntityWithoutRuns'
+                    description: |-
+                        The sent entities on which no datacheck was selected to run, in the order
+                         of `entity_ids` in the request, with the reason. Empty when a datacheck was
+                         selected for every sent entity. An entity sent twice is listed twice. A
+                         selected datacheck that did not start in time is in `results` with an
+                         error status, and its entity is not listed here.
             title: TriggerDatachecksResponse
             additionalProperties: false
         synq.datachecks.v1.TriggerSqlTestRunAgainRequest:
@@ -24463,10 +24499,13 @@ components:
             properties:
                 workspace:
                     type: string
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 catalog:
                     type: string
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 schema:
                     type: string
                     description: Databricks schema
@@ -24480,6 +24519,13 @@ components:
                 - schema
                 - table
             additionalProperties: false
+            description: |-
+                A Databricks table or view, named as in Databricks. For example `workspace`
+                 `adb-1234567890123456.7.azuredatabricks.net`, `catalog` `dev`, `schema`
+                 `sales` and `table` `orders`. Do not copy the segments of an entity path
+                 such as `dbr-adb_1234567890123456::cat-dev::sales::orders` into the fields:
+                 the server adds the `dbr-` and `cat-` prefixes itself, so prefixed values
+                 name a table that does not exist.
         synq.entities.v1.DataproductIdentifier:
             type: object
             properties:
@@ -39338,20 +39384,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: id.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: id.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: id.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -40130,20 +40182,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: id.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: id.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: id.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -40833,20 +40891,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: id.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: id.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: id.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -42000,20 +42064,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: deploymentRule.queryConfig.query.parts.identifierList.identifiers.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: deploymentRule.queryConfig.query.parts.identifierList.identifiers.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: deploymentRule.queryConfig.query.parts.identifierList.identifiers.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -44243,20 +44313,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: identifiers.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: identifiers.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: identifiers.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -47748,20 +47824,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: id.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: id.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: id.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -48773,20 +48855,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: filter.parts.identifierList.identifiers.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: filter.parts.identifierList.identifiers.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: filter.parts.identifierList.identifiers.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -50113,20 +50201,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: filter.parts.identifierList.identifiers.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: filter.parts.identifierList.identifiers.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: filter.parts.identifierList.identifiers.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -52285,20 +52379,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: query.parts.identifierList.identifiers.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: query.parts.identifierList.identifiers.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: query.parts.identifierList.identifiers.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -54061,20 +54161,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: entityIds.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: entityIds.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: entityIds.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -55364,20 +55470,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: affectedEntities.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: affectedEntities.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: affectedEntities.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -57253,20 +57365,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: entities.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: entities.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: entities.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -58240,20 +58358,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: entitiesQuery.parts.identifierList.identifiers.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: entitiesQuery.parts.identifierList.identifiers.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: entitiesQuery.parts.identifierList.identifiers.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -60474,20 +60598,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: deploymentRule.queryConfig.query.parts.identifierList.identifiers.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: deploymentRule.queryConfig.query.parts.identifierList.identifiers.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: deploymentRule.queryConfig.query.parts.identifierList.identifiers.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -62586,20 +62716,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: id.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: id.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: id.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -63529,20 +63665,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: entities.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: entities.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: entities.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -65239,20 +65381,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: ids.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: ids.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: ids.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -65942,20 +66090,26 @@ paths:
                     description: Coalesce Quality path that identifies the Coalesce Quality entity, needs to be one of supported paths
                 - name: id.databricksTable.workspace
                   in: query
-                  description: URL of Databricks workspace
+                  description: |-
+                    Host name of the Databricks workspace, for example
+                     `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                     the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                   required: true
                   schema:
                     type: string
                     title: workspace
-                    description: URL of Databricks workspace
+                    description: |-
+                        Host name of the Databricks workspace, for example
+                         `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is
+                         the normalized form this API returns in identifiers, such as `adb_1234567890123456`.
                 - name: id.databricksTable.catalog
                   in: query
-                  description: Databricks catalog
+                  description: Databricks catalog, as named in Databricks, for example `dev`.
                   required: true
                   schema:
                     type: string
                     title: catalog
-                    description: Databricks catalog
+                    description: Databricks catalog, as named in Databricks, for example `dev`.
                 - name: id.databricksTable.schema
                   in: query
                   description: Databricks schema
@@ -67265,8 +67419,9 @@ tags:
          unchanged. Pass the `etag` you last read to guard against overwriting a
          concurrent edit.
 
-         A workspace holds at most 500 entries, and the Markdown of one entry holds at
-         most 4096 characters.
+         A workspace holds at most 500 entries. The Markdown of one entry holds at
+         most 4096 characters, and the JSON of a document, without spaces, at most
+         8 KiB.
 
          This package is in initial development and can change.
     - name: synq.entities.executions.v2.EntityExecutionsService
