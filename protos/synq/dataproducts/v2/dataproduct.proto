@@ -5,6 +5,7 @@ package synq.dataproducts.v2;
 import "google/protobuf/timestamp.proto";
 import "synq/dataproducts/v2/dataproduct_definition.proto";
 import "synq/issues/actor/v1/actor.proto";
+import "synq/v1/config.proto";
 
 option go_package = "github.com/getsynq/api/dataproducts/v2";
 
@@ -74,4 +75,16 @@ message Dataproduct {
 
   // When the data product was soft-deleted, if it has been. Output-only.
   optional google.protobuf.Timestamp deleted_at = 14;
+
+  // The namespace of the configuration-as-code config that writes this data
+  // product. Unset for a data product that no config writes. A write that names
+  // another namespace fails (see `UpsertRequest.config_namespace`). The
+  // namespace `opentofu` is for the OpenTofu and Terraform provider. The
+  // namespace `app` is for a data product that a user detached from its config
+  // in the app.
+  optional string config_namespace = 15;
+
+  // Where the config that wrote this data product is, and the time of that
+  // write. Unset if the last write that set the namespace sent no origin.
+  synq.v1.ConfigOrigin config_origin = 16;
 }

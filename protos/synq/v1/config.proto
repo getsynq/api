@@ -1,0 +1,34 @@
+syntax = "proto3";
+package synq.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/getsynq/api/v1";
+
+// The place that a configuration-as-code tool wrote an object from. The tool
+// sends it on each write. The server stores it with the time of the write and
+// returns both on read. The server does not use the values.
+message ConfigOrigin {
+  // The repository of the config file, for example `getsynq/analytics` or the
+  // URL of the repository.
+  string repository = 1 [(buf.validate.field).string.max_len = 1000];
+
+  // The path of the config file, relative to the root of the repository.
+  string path = 2 [(buf.validate.field).string.max_len = 1000];
+
+  // The commit or another revision of the repository that the write comes from.
+  string revision = 3 [(buf.validate.field).string.max_len = 200];
+
+  // Output-only. The time of the write that stored this origin. The server
+  // ignores this value on a write.
+  google.protobuf.Timestamp written_at = 4;
+}
+
+// Selects objects by the config namespace that is stored on them.
+message ConfigNamespacesFilter {
+  // The config namespaces to match. If this list is empty, the filter matches
+  // each object that has a config namespace. An empty string matches the
+  // namespace of a config that declares no namespace.
+  repeated string namespaces = 1 [(buf.validate.field).repeated.max_items = 100];
+}

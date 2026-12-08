@@ -234,9 +234,16 @@ message IngestLineageRequest {
   // Required when replace_mode is REPLACE_SCOPE; ignored otherwise.
   LineageScope scope = 6;
 
-  // The lineage edges in this batch. Empty in REPLACE_SCOPE mode is a valid way
-  // to expire all lineage inside the scope.
+  // The lineage edges in this batch. Empty in REPLACE_SCOPE mode expires all
+  // lineage inside the scope, but only together with allow_mass_expiry when the
+  // scope holds 10 or more objects.
   repeated LineageEdge edges = 7;
+
+  // Lets a REPLACE_SCOPE batch expire more than 75% of the objects in its
+  // scope. Without it, such a batch stores the objects it lists and expires
+  // nothing, and the integration reports a warning. A scope with fewer than 10
+  // objects is never protected. Ignored in MERGE mode.
+  bool allow_mass_expiry = 8;
 }
 
 // IngestLineageResponse is intentionally empty; a successful call means the
