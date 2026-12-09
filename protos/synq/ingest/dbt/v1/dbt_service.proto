@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package synq.ingest.dbt.v1;
 
+import "google/api/annotations.proto";
 import "synq/ingest/git/v1/git_context.proto";
 import "synq/v1/scope_authorization.proto";
 
@@ -41,11 +42,23 @@ message IngestInvocationRequest {
 
 message IngestInvocationResponse {}
 
+// DbtService receives the artifacts of dbt Core runs.
+//
+// The token of the call is the token of a dbt Core integration. Send it as `Authorization: Bearer <token>`.
 service DbtService {
+  // IngestInvocation accepts the artifacts of one dbt command.
+  //
+  // Send one call for each dbt command, after it ends, as each command writes its artifacts again.
+  // Over REST, send the request as JSON to `POST /api/ingest/dbt/v1/invocation`. The artifacts are
+  // `bytes` fields, so they are base64 encoded in JSON.
   rpc IngestInvocation(IngestInvocationRequest) returns (IngestInvocationResponse) {
     option idempotency_level = IDEMPOTENT;
     option (synq.v1.scope_authorization) = {
       scopes: [SCOPE_INGEST_DBT]
+    };
+    option (google.api.http) = {
+      post: "/api/ingest/dbt/v1/invocation"
+      body: "*"
     };
   }
 }

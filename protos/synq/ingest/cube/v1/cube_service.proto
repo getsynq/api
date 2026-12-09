@@ -3,6 +3,7 @@ syntax = "proto3";
 package synq.ingest.cube.v1;
 
 import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 import "synq/ingest/git/v1/git_context.proto";
 import "synq/v1/scope_authorization.proto";
@@ -35,6 +36,10 @@ service CubeService {
     option idempotency_level = IDEMPOTENT;
     option (synq.v1.scope_authorization) = {
       scopes: [SCOPE_INGEST_CUBE]
+    };
+    option (google.api.http) = {
+      post: "/api/ingest/cube/v1/snapshot"
+      body: "*"
     };
   }
 }

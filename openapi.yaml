@@ -28466,6 +28466,448 @@ components:
             type: object
             title: IngestCloudwatchLogsDataResponse
             additionalProperties: false
+        synq.ingest.cube.v1.DataSource:
+            type: object
+            properties:
+                name:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The name of the data source in Cube, as in `data_source` of a cube and in
+                         `CUBEJS_DATASOURCES`. The data source that a cube with no `data_source` uses is `default`.
+                type:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The database type, as Cube spells it in `CUBEJS_DB_TYPE`: `snowflake`, `bigquery`,
+                         `postgres`, `redshift`, `clickhouse`, `databricks-jdbc`, `mysql`, `mssql`, `athena`, `trino`,
+                         `duckdb`. Another value is permitted, and Coalesce Quality ignores a type that it does not
+                         know. Do not set the field if the caller does not know the type.
+                    nullable: true
+                database:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The database that the data source connects to, the value of `CUBEJS_DB_NAME`
+                         (`ANALYTICS`). A table name with no database in the SQL of Cube is in this database.
+                    nullable: true
+                host:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The host of the database, the value of `CUBEJS_DB_HOST` (`db.example.com`), with no scheme
+                         and no port. For Snowflake, the account, the value of `CUBEJS_DB_SNOWFLAKE_ACCOUNT`
+                         (`xy12345.eu-west-1`).
+                    nullable: true
+                project:
+                    type: string
+                    minLength: 1
+                    description: The Google Cloud project of a BigQuery data source, the value of `CUBEJS_DB_BQ_PROJECT_ID`.
+                    nullable: true
+            title: DataSource
+            additionalProperties: false
+            description: |-
+                DataSource says what one data source of the Cube deployment is: the database type and the
+                 database that it connects to. It never has a user name, a password or a key.
+
+                 The `CUBEJS_DB_*` variables in the comments are the variables of the data source `default`.
+                 Another data source has the same variables with its name in them (`CUBEJS_DS_<NAME>_DB_TYPE`).
+        synq.ingest.cube.v1.GeneratedSql:
+            type: object
+            properties:
+                sql:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The SQL text in the dialect of the data source, from `sql.sql[0]` of the response. Send it as
+                         Cube returned it, with its parameter marks.
+                members:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.cube.v1.GeneratedSqlMember'
+                    minItems: 1
+                    description: |-
+                        The measures and the dimensions of the query, each with its output column. All of them are
+                         members of one cube or of one view.
+                dataSource:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The name of the data source that Cube runs the query on (`default`), from `sql.dataSource`.
+                         It is the `name` of an entry of `data_sources`. Do not set the field if the response does
+                         not have it.
+                    nullable: true
+                ungrouped:
+                    type: boolean
+                    description: |-
+                        The value of `ungrouped` of the query. An ungrouped query reads the tables of the cube. A
+                         grouped query can read a pre-aggregation table, and Coalesce Quality then reads no lineage
+                         from it. Not set means that the caller does not know the value, and Coalesce Quality reads
+                         the statement as a grouped one.
+                    nullable: true
+            title: GeneratedSql
+            additionalProperties: false
+            description: |-
+                GeneratedSql is the SQL statement that Cube generates for one query. The query can have one
+                 member or many members of one cube or of one view. The statement has one output column for
+                 each member.
+
+                 Put many members in one query: Cube then needs one request for all measures of a cube, and one
+                 request for all its dimensions. A segment is a filter and has no output column, so do not list
+                 it.
+        synq.ingest.cube.v1.GeneratedSqlMember:
+            type: object
+            properties:
+                member:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The member with its cube or view, as the data model spells it (`orders.revenue`,
+                         `orders_overview.revenue`).
+                column:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The name of the output column of the member in the statement (`orders__revenue`). It is the
+                         key of the entry of `sql.aliasNameToMember` whose value is the member. Copy the key as it is.
+                         Do not build it from the name of the member: a cube with `sql_alias` has another prefix. If
+                         the response has no entry for the member, send the member in `member_errors`.
+            title: GeneratedSqlMember
+            additionalProperties: false
+            description: GeneratedSqlMember is one member of a query, and where its value is in the statement.
+        synq.ingest.cube.v1.IngestSnapshotRequest:
+            type: object
+            properties:
+                dataModel:
+                    type: string
+                    minLength: 2
+                    format: byte
+                    description: |
+                        The data model: the complete response body of `GET /cubejs-api/v1/meta?extended`, as Cube
+                         returned it (JSON). It has the cubes and the views with their measures, dimensions, segments,
+                         joins, hierarchies, folders and pre-aggregations.
+
+                         Do not send an error response or a part of a response. With a protobuf SDK, set the field to
+                         the bytes of the response. In ProtoJSON, the value is these bytes in base64.
+                        bytes.const = []
+                modelExport:
+                    type: string
+                    minLength: 2
+                    format: byte
+                    description: |
+                        The private cubes, views and members, and more settings: the complete response body of
+                         `POST /v1/model-export` of the Cube Cloud Metadata API (JSON), for all cubes and all views.
+
+                         A Cube deployment in production returns only the public cubes, views and members in
+                         `data_model`. This response has each of them, also those with `public: false`. Coalesce
+                         Quality takes each cube, view and member that `data_model` has from `data_model`. It adds the
+                         cubes, the views and the members that only this response has, with a mark that they are
+                         private, and it adds the settings of this response.
+
+                         Send the SQL of the members that only this response has in `generated_sql` too, as for each
+                         other member. Without it they have no lineage.
+
+                         Cube Core does not have this endpoint. Do not set the field if the response is not
+                         available. The cubes, the views and the members are then those of `data_model` only.
+                        bytes.const = []
+                    nullable: true
+                generatedSql:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.cube.v1.GeneratedSql'
+                    description: |-
+                        The SQL that Cube generates for the members, from `/cubejs-api/v1/sql`. Cube compiles a query
+                         and does not run it. Coalesce Quality reads the lineage of each member from this SQL.
+
+                         Send each member in one entry only. A member that is in no entry and not in `member_errors`
+                         has no lineage, and Coalesce Quality reports no error for it.
+                memberErrors:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.cube.v1.MemberError'
+                    description: |-
+                        The members for which Cube generated no SQL, each with the error text. Such a member has no
+                         lineage. Do not send a member that is in `generated_sql`.
+                dataSources:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.cube.v1.DataSource'
+                    description: |-
+                        What each data source of the deployment is. Coalesce Quality uses it to find the warehouse
+                         that a data source reads, so the integration needs no setting for that data source. Send one
+                         entry for each data source, with what the caller knows. Each name must be in the list one
+                         time only.
+                gitContext:
+                    description: |-
+                        The git repository that holds the files of the data model. Coalesce Quality then links each
+                         cube and each view to its file in the repository. Set `clone_url` with no user name and no
+                         password in it. Do not set the field if the caller does not know the repository.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.ingest.git.v1.GitContext'
+                modelPath:
+                    type: string
+                    description: |-
+                        The path of the directory of the data model, from the root of the repository (`model`). The
+                         file name of a cube in the data model is relative to this directory. Use `/` between the
+                         parts. An empty value means the root of the repository. Do not set the field if the caller
+                         does not know the directory.
+                    nullable: true
+                collectedAt:
+                    description: |-
+                        The time at which the caller started to read the snapshot from Cube. Coalesce Quality reads
+                         a time in the future as the time at which it got the snapshot.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                cubeVersion:
+                    type: string
+                    minLength: 1
+                    description: The version of Cube (`1.3.30`). Do not set the field if the caller does not know it.
+                    nullable: true
+                securityContextLabel:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        A name for the security context of the token that read the snapshot (`full-read`). It only
+                         describes the snapshot: Cube compiles one data model for each security context that changes
+                         it, and the name says which data model this is. Never send a token or the security context
+                         itself.
+                    nullable: true
+                uploaderVersion:
+                    type: string
+                    minLength: 1
+                    description: The version of the tool that collected the snapshot.
+                    nullable: true
+                uploaderBuildTime:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        The build time of the tool that collected the snapshot, in RFC 3339 format
+                         (`2026-01-31T10:00:00Z`).
+                    nullable: true
+                variants:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.cube.v1.SnapshotVariant'
+                    maxItems: 50
+                    description: |-
+                        The data models of more security contexts, for a deployment that compiles another data model
+                         for each security context (`context_to_app_id`). The fields above are the data model of the
+                         default security context.
+
+                         Coalesce Quality compares each cube and each view of a variant with the default data model. A
+                         cube or a view that differs becomes its own entity, with the label in its path. A cube or a
+                         view that is equal adds nothing. Each label must be in the list one time only.
+                fileNames:
+                    type: object
+                    additionalProperties:
+                        type: string
+                        title: value
+                        minLength: 1
+                    description: |-
+                        The model file of each cube and each view that the data model gives no file name, by the name
+                         of the cube or the view. The model export of Cube Cloud gives a private cube or view no file
+                         name. The caller can find it in the model files of its checkout.
+
+                         A file name is relative to the directory of the data model (`model_path`), as `fileName` of
+                         `/v1/meta`. Use `/` between the parts. A name that the data model or a variant does not have
+                         is ignored, and a file name of the data model always wins. Coalesce Quality puts the cube or
+                         the view in the folders of its file and links it to the file in the git repository. A cube or
+                         a view that is not in the map has no file name. Then Coalesce Quality looks for its file in
+                         the git integration that the Cube integration selects.
+            title: IngestSnapshotRequest
+            required:
+                - collectedAt
+            additionalProperties: false
+            description: |
+                IngestSnapshotRequest is one snapshot of a Cube deployment. It has three parts:
+
+                   - The data model, as Cube returns it.
+                   - The SQL that Cube generates for the members of the data model.
+                   - What the caller knows about the deployment: its data sources and its git repository.
+
+                 Only `data_model` and `collected_at` are required. Each other part adds detail: without the SQL
+                 the cubes have no lineage to the warehouse tables.
+
+                 Read all parts from the same deployment, with the same security context.
+                cube.variants_unique // Each variant must have its own label
+        synq.ingest.cube.v1.IngestSnapshotRequest.FileNamesEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    type: string
+            title: FileNamesEntry
+            additionalProperties: false
+        synq.ingest.cube.v1.IngestSnapshotResponse:
+            type: object
+            title: IngestSnapshotResponse
+            additionalProperties: false
+            description: |-
+                IngestSnapshotResponse says that Coalesce Quality accepted the snapshot. It does not say that
+                 the processing of the snapshot ended.
+        synq.ingest.cube.v1.MemberError:
+            type: object
+            properties:
+                member:
+                    type: string
+                    minLength: 1
+                    description: The member with its cube or view, as the data model spells it (`orders.revenue`).
+                error:
+                    type: string
+                    minLength: 1
+                    description: |-
+                        Why there is no SQL: the error text that Cube returned, or what the caller could not read.
+                         Never send a token, a password or a key in the text.
+            title: MemberError
+            additionalProperties: false
+            description: MemberError is a member for which the caller has no SQL.
+        synq.ingest.cube.v1.SnapshotVariant:
+            type: object
+            properties:
+                label:
+                    type: string
+                    maxLength: 50
+                    minLength: 1
+                    pattern: ^[A-Za-z0-9_-]+$
+                    description: |-
+                        The name of the security context (`tenant_42`). It is a part of the path of each entity of the
+                         variant, so send the same label in each snapshot. Never send the security context itself.
+                dataModel:
+                    type: string
+                    minLength: 2
+                    format: byte
+                    description: |
+                        The complete response body of `GET /cubejs-api/v1/meta?extended` for the security context of
+                         the variant, as `data_model` of the snapshot.
+                        bytes.const = []
+                modelExport:
+                    type: string
+                    minLength: 2
+                    format: byte
+                    description: |
+                        The complete response body of `POST /v1/model-export` for the security context of the variant,
+                         as `model_export` of the snapshot. Send it if the snapshot has `model_export`: without it, the
+                         private cubes and views of the variant are not compared.
+                        bytes.const = []
+                    nullable: true
+                generatedSql:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.cube.v1.GeneratedSql'
+                    description: |-
+                        The SQL that Cube generates for the members of the cubes and the views of the variant that
+                         differ from the default data model, as `generated_sql` of the snapshot. Coalesce Quality reads
+                         no other entry.
+                memberErrors:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.cube.v1.MemberError'
+                    description: |-
+                        The members of the cubes and the views that differ and that have no SQL, as `member_errors` of
+                         the snapshot.
+            title: SnapshotVariant
+            additionalProperties: false
+            description: SnapshotVariant is the data model of a Cube deployment for one more security context.
+        synq.ingest.dbt.v1.DbtArtifact:
+            type: object
+            oneOf:
+                - properties:
+                    catalogJson:
+                        type: string
+                        title: catalog_json
+                        format: byte
+                  title: catalog_json
+                  required:
+                    - catalogJson
+                - properties:
+                    manifestJson:
+                        type: string
+                        title: manifest_json
+                        format: byte
+                  title: manifest_json
+                  required:
+                    - manifestJson
+                - properties:
+                    runResultsJson:
+                        type: string
+                        title: run_results_json
+                        format: byte
+                  title: run_results_json
+                  required:
+                    - runResultsJson
+                - properties:
+                    semanticManifestJson:
+                        type: string
+                        title: semantic_manifest_json
+                        format: byte
+                  title: semantic_manifest_json
+                  required:
+                    - semanticManifestJson
+                - properties:
+                    sourcesJson:
+                        type: string
+                        title: sources_json
+                        format: byte
+                  title: sources_json
+                  required:
+                    - sourcesJson
+            additionalProperties: false
+            description: https://docs.getdbt.com/reference/artifacts/dbt-artifacts
+        synq.ingest.dbt.v1.IngestInvocationRequest:
+            type: object
+            properties:
+                args:
+                    type: array
+                    items:
+                        type: string
+                    description: Arguments passed to the dbt executable
+                exitCode:
+                    type: integer
+                    format: int32
+                    description: Exit code of the dbt command
+                stdOut:
+                    type: string
+                    format: byte
+                    description: Standard output log of the dbt command
+                stdErr:
+                    type: string
+                    format: byte
+                    description: Standard error log of the dbt command
+                environmentVars:
+                    type: object
+                    additionalProperties:
+                        type: string
+                        title: value
+                    description: Environment variables collected during execution
+                artifacts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.dbt.v1.DbtArtifact'
+                    description: Artifacts generated by the dbt command
+                uploaderVersion:
+                    type: string
+                    description: Version of the uploader tool
+                uploaderBuildTime:
+                    type: string
+                    description: Build time of the uploader tool
+                gitContext:
+                    description: Git context of the project
+                    $ref: '#/components/schemas/synq.ingest.git.v1.GitContext'
+            title: IngestInvocationRequest
+            additionalProperties: false
+        synq.ingest.dbt.v1.IngestInvocationRequest.EnvironmentVarsEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    type: string
+            title: EnvironmentVarsEntry
+            additionalProperties: false
+        synq.ingest.dbt.v1.IngestInvocationResponse:
+            type: object
+            title: IngestInvocationResponse
+            additionalProperties: false
         synq.ingest.dwh.v1.DatabasesScope:
             type: object
             properties:
@@ -29349,6 +29791,17 @@ components:
             title: WholeConnectionScope
             additionalProperties: false
             description: WholeConnectionScope makes the batch authoritative for the entire connection.
+        synq.ingest.git.v1.GitContext:
+            type: object
+            properties:
+                cloneUrl:
+                    type: string
+                branch:
+                    type: string
+                commitSha:
+                    type: string
+            title: GitContext
+            additionalProperties: false
         synq.ingest.openlineage.v1.IngestRequest:
             type: object
             properties:
@@ -29359,6 +29812,193 @@ components:
         synq.ingest.openlineage.v1.IngestResponse:
             type: object
             title: IngestResponse
+            additionalProperties: false
+        synq.ingest.sqlmesh.v1.IngestExecutionRequest:
+            type: object
+            properties:
+                command:
+                    type: array
+                    items:
+                        type: string
+                    description: Command passed to the sqlmesh tool
+                exitCode:
+                    type: integer
+                    format: int32
+                    description: Exit code of the sqlmesh command
+                stdOut:
+                    type: string
+                    format: byte
+                    description: Standard output log of the SqlMesh command
+                stdErr:
+                    type: string
+                    format: byte
+                    description: Standard error log of the SqlMesh command
+                environmentVars:
+                    type: object
+                    additionalProperties:
+                        type: string
+                        title: value
+                    description: Environment variables collected during execution
+                uploaderVersion:
+                    type: string
+                    description: Version of the uploader tool
+                uploaderBuildTime:
+                    type: string
+                    description: Build time of the uploader tool
+                startedAt:
+                    description: |
+                        Time at which the execution started
+                        timestamp.gt = 2022-01-01T00:00:00Z
+                        timestamp.gt_lt = 2022-01-01T00:00:00Z
+                        timestamp.gt_lt_exclusive = 2022-01-01T00:00:00Z
+                        timestamp.gt_lte = 2022-01-01T00:00:00Z
+                        timestamp.gt_lte_exclusive = 2022-01-01T00:00:00Z
+                        timestamp.lt_now = true
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                finishedAt:
+                    description: |
+                        Time at which the execution finished
+                        timestamp.lt_now = true
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                gitContext:
+                    description: Git context of the project
+                    $ref: '#/components/schemas/synq.ingest.git.v1.GitContext'
+            title: IngestExecutionRequest
+            required:
+                - startedAt
+            additionalProperties: false
+            description: |
+                ingest_execution_request.finished_at // Finished at must be greater than or equal to started at.
+        synq.ingest.sqlmesh.v1.IngestExecutionRequest.EnvironmentVarsEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    type: string
+            title: EnvironmentVarsEntry
+            additionalProperties: false
+        synq.ingest.sqlmesh.v1.IngestExecutionResponse:
+            type: object
+            title: IngestExecutionResponse
+            additionalProperties: false
+        synq.ingest.sqlmesh.v1.IngestMetadataRequest:
+            type: object
+            properties:
+                apiMeta:
+                    type: string
+                    format: byte
+                    description: Data from /api/meta
+                models:
+                    type: string
+                    format: byte
+                    description: Data from /api/models
+                modelDetails:
+                    type: object
+                    additionalProperties:
+                        type: string
+                        title: value
+                        format: byte
+                    description: Data from /api/models/{model_id}
+                modelLineage:
+                    type: object
+                    additionalProperties:
+                        type: string
+                        title: value
+                        format: byte
+                    description: Data from /api/lineage/{model_id}
+                files:
+                    type: string
+                    format: byte
+                    description: Data from /api/files
+                fileContent:
+                    type: object
+                    additionalProperties:
+                        type: string
+                        title: value
+                        format: byte
+                    description: Data from /api/file/{file_path}
+                environments:
+                    type: string
+                    format: byte
+                    description: Data from /api/environments
+                uploaderVersion:
+                    type: string
+                    description: Version of the uploader tool
+                uploaderBuildTime:
+                    type: string
+                    description: Build time of the uploader tool
+                stateAt:
+                    description: |
+                        Time at which state was collected
+                        timestamp.gt = 2022-01-01T00:00:00Z
+                        timestamp.gt_lt = 2022-01-01T00:00:00Z
+                        timestamp.gt_lt_exclusive = 2022-01-01T00:00:00Z
+                        timestamp.gt_lte = 2022-01-01T00:00:00Z
+                        timestamp.gt_lte_exclusive = 2022-01-01T00:00:00Z
+                        timestamp.lt_now = true
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                gitContext:
+                    description: Git context of the project
+                    $ref: '#/components/schemas/synq.ingest.git.v1.GitContext'
+                errors:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.ingest.sqlmesh.v1.IngestMetadataRequest.Error'
+                    description: Optional errors indicating why some data wasn't loaded
+            title: IngestMetadataRequest
+            required:
+                - stateAt
+            additionalProperties: false
+        synq.ingest.sqlmesh.v1.IngestMetadataRequest.Error:
+            type: object
+            properties:
+                path:
+                    type: string
+                    nullable: true
+                code:
+                    type:
+                        - integer
+                        - string
+                    format: int64
+                    nullable: true
+                message:
+                    type: string
+            title: Error
+            additionalProperties: false
+        synq.ingest.sqlmesh.v1.IngestMetadataRequest.FileContentEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    type: string
+                    format: byte
+            title: FileContentEntry
+            additionalProperties: false
+        synq.ingest.sqlmesh.v1.IngestMetadataRequest.ModelDetailsEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    type: string
+                    format: byte
+            title: ModelDetailsEntry
+            additionalProperties: false
+        synq.ingest.sqlmesh.v1.IngestMetadataRequest.ModelLineageEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    type: string
+                    format: byte
+            title: ModelLineageEntry
+            additionalProperties: false
+        synq.ingest.sqlmesh.v1.IngestMetadataResponse:
+            type: object
+            title: IngestMetadataResponse
             additionalProperties: false
         synq.integrations.v1.AthenaAccessKeyAuth:
             type: object
@@ -36458,6 +37098,7 @@ components:
                 - DATA_PLATFORM_TYPE_DATASTREAM
                 - DATA_PLATFORM_TYPE_QLIK
                 - DATA_PLATFORM_TYPE_SALESFORCE
+                - DATA_PLATFORM_TYPE_STRATEGY
                 - DATA_PLATFORM_TYPE_SYNQ
         synq.platforms.v1.DatabricksIdentifier:
             type: object
@@ -57857,6 +58498,62 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.ingest.cloudwatch.v1.IngestCloudwatchLogsDataResponse'
+    /api/ingest/cube/v1/snapshot:
+        post:
+            tags:
+                - synq.ingest.cube.v1.CubeService
+            summary: IngestSnapshot
+            description: |-
+                IngestSnapshot accepts one snapshot of a Cube deployment.
+
+                 A snapshot is the whole data model. It replaces the snapshot before it: a cube or a view
+                 that is not in the snapshot is removed. Coalesce Quality does not merge a snapshot with the
+                 snapshot before it, so send each part (the SQL, the data sources, the git repository) in
+                 each snapshot.
+
+                 Send the complete snapshot in one request. Do not split a snapshot across calls.
+
+                 The call is safe to send again with the same request. A response means that Coalesce
+                 Quality accepted the snapshot. The processing ends some time after the response.
+            operationId: synq.ingest.cube.v1.CubeService.IngestSnapshot
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.ingest.cube.v1.IngestSnapshotRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.ingest.cube.v1.IngestSnapshotResponse'
+    /api/ingest/dbt/v1/invocation:
+        post:
+            tags:
+                - synq.ingest.dbt.v1.DbtService
+            summary: IngestInvocation
+            description: |-
+                IngestInvocation accepts the artifacts of one dbt command.
+
+                 Send one call for each dbt command, after it ends, as each command writes its artifacts again.
+                 Over REST, send the request as JSON to `POST /api/ingest/dbt/v1/invocation`. The artifacts are
+                 `bytes` fields, so they are base64 encoded in JSON.
+            operationId: synq.ingest.dbt.v1.DbtService.IngestInvocation
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.ingest.dbt.v1.IngestInvocationRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.ingest.dbt.v1.IngestInvocationResponse'
     /api/ingest/openlineage/v1:
         post:
             tags:
@@ -57876,6 +58573,44 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.ingest.openlineage.v1.IngestResponse'
+    /api/ingest/sqlmesh/v1/execution:
+        post:
+            tags:
+                - synq.ingest.sqlmesh.v1.SqlMeshService
+            summary: IngestExecution
+            operationId: synq.ingest.sqlmesh.v1.SqlMeshService.IngestExecution
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.ingest.sqlmesh.v1.IngestExecutionRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.ingest.sqlmesh.v1.IngestExecutionResponse'
+    /api/ingest/sqlmesh/v1/metadata:
+        post:
+            tags:
+                - synq.ingest.sqlmesh.v1.SqlMeshService
+            summary: IngestMetadata
+            operationId: synq.ingest.sqlmesh.v1.SqlMeshService.IngestMetadata
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.ingest.sqlmesh.v1.IngestMetadataRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.ingest.sqlmesh.v1.IngestMetadataResponse'
     /api/integrations/v1:
         get:
             tags:
@@ -69077,8 +69812,26 @@ tags:
       description: IncidentsService is a service for managing Incidents.
     - name: synq.ingest.airflow.v1.AirflowLogsService
     - name: synq.ingest.cloudwatch.v1.CloudwatchService
+    - name: synq.ingest.cube.v1.CubeService
+      description: |-
+        CubeService receives snapshots of a Cube deployment.
+
+         A snapshot has the data model of the deployment, the SQL that Cube generates for its members,
+         and what the caller knows about the deployment. Coalesce Quality builds one entity for each
+         cube and each view from it, with the measures, the dimensions and the segments, the joins, and
+         the lineage to the warehouse tables.
+
+         The token of the call is the token of a Cube integration. One integration is one Cube
+         deployment, so a snapshot does not name the deployment. A deployment that compiles another data
+         model for each security context sends the other data models as `variants` of the snapshot.
+    - name: synq.ingest.dbt.v1.DbtService
+      description: |-
+        DbtService receives the artifacts of dbt Core runs.
+
+         The token of the call is the token of a dbt Core integration. Send it as `Authorization: Bearer <token>`.
     - name: synq.ingest.dwh.v1.DwhService
     - name: synq.ingest.openlineage.v1.OpenlineageService
+    - name: synq.ingest.sqlmesh.v1.SqlMeshService
     - name: synq.integrations.v1.IntegrationsService
       description: |-
         IntegrationsService manages connections from Coalesce Quality to your data
