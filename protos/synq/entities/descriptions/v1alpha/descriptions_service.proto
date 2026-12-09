@@ -1,0 +1,283 @@
+syntax = "proto3";
+
+package synq.entities.descriptions.v1alpha;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "synq/entities/descriptions/v1alpha/user_description.proto";
+import "synq/entities/v1/identity_group.proto";
+import "synq/issues/actor/v1/actor.proto";
+import "synq/richtext/v1alpha/prosemirror.proto";
+import "synq/v1/pagination.proto";
+import "synq/v1/scope_authorization.proto";
+
+option go_package = "github.com/getsynq/api/entities/descriptions/v1alpha";
+
+// DescriptionsService writes and reads the descriptions of entities and their
+// columns. It serves the descriptions that people write: see
+// `UserDescription`.
+//
+// The service is identity aware: any member of an identity group addresses
+// the group. A description written through the id of a dbt model is stored on
+// the warehouse table that the model builds, and shows on both.
+//
+// A description is a ProseMirror document, stored and returned as written. A
+// write also takes Markdown, and a read also returns Markdown: see
+// `ContentFormat`. Pass the `etag` you last read on a change to guard against
+// overwriting a concurrent edit.
+//
+// This API is in alpha: its shape may change without notice.
+service DescriptionsService {
+  // List the identity groups that hold a description, of the entity itself or
+  // of a column, each once, by its canonical entity id. Read the descriptions
+  // of the entities with `BatchGetUserDescriptions`, and those of their columns
+  // with `ListUserColumnDescriptions`.
+  rpc ListUserDescriptions(ListUserDescriptionsRequest) returns (ListUserDescriptionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_ENTITY_READ,
+        SCOPE_SRE_AGENT,
+        SCOPE_MCP_READ
+      ]
+    };
+    option (google.api.http) = {get: "/api/entities/descriptions/v1alpha/user-descriptions"};
+  }
+
+  // Read the user descriptions of entities themselves. Every description of
+  // the identity group is returned, each with the member it is stored on. Read
+  // the descriptions of their columns with `ListUserColumnDescriptions`.
+  rpc BatchGetUserDescriptions(BatchGetUserDescriptionsRequest) returns (BatchGetUserDescriptionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_ENTITY_READ,
+        SCOPE_SRE_AGENT,
+        SCOPE_MCP_READ
+      ]
+    };
+    option (google.api.http) = {
+      post: "/api/entities/descriptions/v1alpha/user-descriptions/by-id"
+      body: "*"
+    };
+  }
+
+  // List the user descriptions of the columns of an entity: every description
+  // of a column stored on a member of its identity group, sorted by the entity
+  // id of the member, then by column name, then by id.
+  //
+  // A page ends before the JSON of its documents passes 4 MiB, and holds at
+  // least one description, so a page stays well under the size of a gRPC
+  // message however long the documents are. The number of descriptions on a
+  // page varies with their length: read pages until `page_info.last_id` is
+  // empty.
+  //
+  // This List returns the descriptions, not their ids, unlike the other List
+  // RPCs: a read by id could not bound the size of its response.
+  rpc ListUserColumnDescriptions(ListUserColumnDescriptionsRequest) returns (ListUserColumnDescriptionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_ENTITY_READ,
+        SCOPE_SRE_AGENT,
+        SCOPE_MCP_READ
+      ]
+    };
+    option (google.api.http) = {get: "/api/entities/descriptions/v1alpha/user-descriptions/columns"};
+  }
+
+  // Write the description `id` of an entity or of one of its columns. A new
+  // description, or a deleted one that comes back, is stored on the warehouse
+  // table of the identity group of `entity_id`, else on the member that comes
+  // first. A description that exists is changed on the member that holds it.
+  // The response names the member in `description.provenance` and returns
+  // the identity group of `entity_id`. Repeating the same request is harmless.
+  //
+  // Fails with `NOT_FOUND` if `entity_id` names no entity, or if `etag` is set
+  // and there is no description `id`. Fails with `FAILED_PRECONDITION` if
+  // `column_name` names no column of the entity, or two columns that differ
+  // only in case, or if `id` names the description of another column or of
+  // another identity group. Fails with `ALREADY_EXISTS` if a new description
+  // would sit beside one with another id on the same member and column: read
+  // it and write with its id. Fails with `ABORTED` if `etag` does not match
+  // the description. Fails with `INVALID_ARGUMENT` if the JSON of the document,
+  // Markdown converted, is larger than 1 MiB.
+  rpc UpsertUserDescription(UpsertUserDescriptionRequest) returns (UpsertUserDescriptionResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_USER_DESCRIPTIONS_EDIT,
+        SCOPE_MCP_WRITE
+      ]
+    };
+    option (google.api.http) = {
+      post: "/api/entities/descriptions/v1alpha/user-descriptions"
+      body: "*"
+    };
+  }
+
+  // Delete the description `id`. Deleting a description that does not exist,
+  // or one already deleted, succeeds.
+  //
+  // Fails with `ABORTED` if `etag` does not match the description.
+  rpc DeleteUserDescription(DeleteUserDescriptionRequest) returns (DeleteUserDescriptionResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_USER_DESCRIPTIONS_EDIT,
+        SCOPE_MCP_WRITE
+      ]
+    };
+    option (google.api.http) = {
+      post: "/api/entities/descriptions/v1alpha/user-descriptions/delete"
+      body: "*"
+    };
+  }
+}
+
+message ListUserDescriptionsRequest {
+  // The page to read, in the order of the canonical entity id. Without it, the
+  // response has every identity group. With it, the default page size is 100.
+  optional synq.v1.Pagination pagination = 1;
+}
+
+message ListUserDescriptionsResponse {
+  // The canonical entity id of each identity group that holds a description,
+  // sorted. A group is listed once, whichever of its members hold the
+  // descriptions.
+  repeated string entity_ids = 1;
+
+  // `last_id` is the cursor of the next page, empty on the last page.
+  synq.v1.PageInfo page_info = 2;
+}
+
+message BatchGetUserDescriptionsRequest {
+  // Ids of the entities to read, at most 100. Any member of an identity group
+  // reads the descriptions of the group.
+  repeated string entity_ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+    unique: true
+    items: {
+      string: {
+        min_len: 1
+        max_len: 1024
+      }
+    }
+  }];
+
+  reserved 2;
+  reserved "include_columns";
+
+  // The format of the content of each description. Unset returns the
+  // ProseMirror document.
+  ContentFormat format = 3 [(buf.validate.field).enum.defined_only = true];
+}
+
+message BatchGetUserDescriptionsResponse {
+  // The descriptions keyed by the id as the request gave it. Every requested
+  // id has an entry, with no description when nobody wrote one.
+  map<string, EntityUserDescriptions> entities = 1;
+}
+
+message ListUserColumnDescriptionsRequest {
+  // The entity whose columns to read. Any member of an identity group reads
+  // the column descriptions of the group.
+  string entity_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1024
+  }];
+
+  // The page to read: `page_info.last_id` of the previous page. Empty for the
+  // first page.
+  string cursor = 2 [(buf.validate.field).string.max_len = 4096];
+
+  // The format of the content of each description. Unset returns the
+  // ProseMirror document.
+  ContentFormat format = 3 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListUserColumnDescriptionsResponse {
+  // The identity group of `entity_id`. It contains the id that you sent.
+  synq.entities.v1.IdentityGroup identity_group = 1;
+
+  // The column descriptions of the page, each with the member it is stored
+  // on. When a merge of identity groups brought several together, a column
+  // has more than one.
+  repeated UserDescription descriptions = 2;
+
+  // `last_id` is the cursor of the next page, empty on the last page.
+  synq.v1.PageInfo page_info = 3;
+}
+
+message UpsertUserDescriptionRequest {
+  // Id of the description, a UUID. Choose a new one to write a first
+  // description, and pass the id that you read to change one. A retry with the
+  // same id writes the same description.
+  string id = 7 [(buf.validate.field).string.uuid = true];
+
+  // The entity to describe, or the entity that has the column to describe. Any
+  // member of the identity group.
+  string entity_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1024
+  }];
+
+  // Empty for the entity itself, else the name of the column, in any case. It
+  // is saved in lower case.
+  string column_name = 2 [(buf.validate.field).string.max_len = 1000];
+
+  // The description, in one format. The response returns it in the same
+  // format.
+  oneof content {
+    option (buf.validate.oneof).required = true;
+
+    // A ProseMirror document, its root node with `type` "doc". Its JSON,
+    // without spaces, is at most 1 MiB. It is stored as written: its shape is
+    // not checked.
+    synq.richtext.v1alpha.ProsemirrorNode prosemirror_doc = 3;
+
+    // Markdown, converted to a ProseMirror document and stored as one. See
+    // `ContentFormat` for the Markdown that keeps everything a document can
+    // say.
+    string markdown = 6 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 1048576
+    }];
+  }
+
+  // When set, the change is refused with ABORTED if the description changed
+  // since this etag was read, and with NOT_FOUND if there is no description
+  // `id`. Leave it empty to write a first description.
+  optional string etag = 4 [(buf.validate.field).string.max_len = 200];
+
+  // Who is making the change. Optional: the identity is completed from the
+  // calling credentials. Set it to attribute the change to a person.
+  synq.issues.actor.v1.Actor actor = 5;
+}
+
+message UpsertUserDescriptionResponse {
+  // The description as stored, with its new etag. When the request changed
+  // nothing, the description and its etag are as they were.
+  UserDescription description = 1;
+
+  // The identity group of `entity_id`. The description is stored on one of
+  // its members, which `description.provenance` names.
+  synq.entities.v1.IdentityGroup identity_group = 2;
+}
+
+message DeleteUserDescriptionRequest {
+  // Id of the description to delete.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+
+  // When set, the delete is refused with ABORTED if the description changed
+  // since this etag was read.
+  optional string etag = 3 [(buf.validate.field).string.max_len = 200];
+
+  // Who is making the change. Optional: the identity is completed from the
+  // calling credentials.
+  synq.issues.actor.v1.Actor actor = 4;
+}
+
+// Empty: a delete returns nothing.
+message DeleteUserDescriptionResponse {}

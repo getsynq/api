@@ -7,7 +7,7 @@ Every Coalesce Quality API client and API token has a set of scopes. A scope all
 
 Select the smallest set of scopes that covers the methods your integration calls. You select the scopes when you create a client or token in the API settings ([EU](https://app.synq.io/settings/api) · [US](https://app.us.synq.io/settings/api) · [AU](https://app.au.synq.io/settings/api)). The settings list the scopes in the same order as this page.
 
-API clients and API tokens can have 68 scopes. Internal scopes for managed integrations are not on this page.
+API clients and API tokens can have 69 scopes. Internal scopes for managed integrations are not on this page.
 
 ## Edit Issues
 
@@ -124,6 +124,9 @@ View entities such as tables, dashboards, and jobs, along with their metadata.
 | `ListEntityFeatures`<br/>_synq.entities.custom.v1.FeaturesService_<br/>`POST /api/entities/custom/v1/features/list` | List the features of one entity, or of every custom entity in the workspace when entity_id is left unset. |
 | `ListEntityGroups`<br/>_synq.entities.custom.v1.GroupsService_<br/>`POST /api/entities/custom/v1/groups/list` | List the entity groups of the workspace, each with the ids of its entities. |
 | `ListTypes`<br/>_synq.entities.custom.v1.TypesService_<br/>`POST /api/entities/custom/v1/types/list` | List the custom entity types of the workspace. |
+| `BatchGetUserDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions/by-id` | Read the user descriptions of entities themselves. |
+| `ListUserColumnDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`GET /api/entities/descriptions/v1alpha/user-descriptions/columns` | List the user descriptions of the columns of an entity: every description of a column stored on a member of its identity group, sorted by the entity id of the member, then by column name, then by id. |
+| `ListUserDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`GET /api/entities/descriptions/v1alpha/user-descriptions` | List the identity groups that hold a description, of the entity itself or of a column, each once, by its canonical entity id. |
 | `BatchGetEntities`<br/>_synq.entities.entities.v1.EntitiesService_<br/>`POST /api/entities/v1/by-id` | Get multiple entities by their identifiers. |
 | `GetEntity`<br/>_synq.entities.entities.v1.EntitiesService_ | Get specific entity by its identifier. |
 | `ListEntities`<br/>_synq.entities.entities.v1.EntitiesService_<br/>`GET /api/entities/v1` | List entities matching the given filter |
@@ -815,6 +818,9 @@ Use any read-only MCP (Model Context Protocol) tool, including tools added in th
 | `ListEntityGroups`<br/>_synq.entities.custom.v1.GroupsService_<br/>`POST /api/entities/custom/v1/groups/list` | List the entity groups of the workspace, each with the ids of its entities. |
 | `ListRelationships`<br/>_synq.entities.custom.v1.RelationshipsService_<br/>`POST /api/entities/custom/v1/relationships/list` | List relationships touching the given entities, or every relationship in the workspace when ids is left empty. |
 | `ListTypes`<br/>_synq.entities.custom.v1.TypesService_<br/>`POST /api/entities/custom/v1/types/list` | List the custom entity types of the workspace. |
+| `BatchGetUserDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions/by-id` | Read the user descriptions of entities themselves. |
+| `ListUserColumnDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`GET /api/entities/descriptions/v1alpha/user-descriptions/columns` | List the user descriptions of the columns of an entity: every description of a column stored on a member of its identity group, sorted by the entity id of the member, then by column name, then by id. |
+| `ListUserDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`GET /api/entities/descriptions/v1alpha/user-descriptions` | List the identity groups that hold a description, of the entity itself or of a column, each once, by its canonical entity id. |
 | `BatchGetEntities`<br/>_synq.entities.entities.v1.EntitiesService_<br/>`POST /api/entities/v1/by-id` | Get multiple entities by their identifiers. |
 | `GetEntity`<br/>_synq.entities.entities.v1.EntitiesService_ | Get specific entity by its identifier. |
 | `ListEntities`<br/>_synq.entities.entities.v1.EntitiesService_<br/>`GET /api/entities/v1` | List entities matching the given filter |
@@ -949,6 +955,8 @@ Use any write MCP (Model Context Protocol) tool, including tools added in the fu
 | `UpsertRelationships`<br/>_synq.entities.custom.v1.RelationshipsService_<br/>`POST /api/entities/custom/v1/relationships` | Create or update relationships between entities. |
 | `DeleteType`<br/>_synq.entities.custom.v1.TypesService_<br/>`DELETE /api/entities/custom/v1/types` | Delete a custom entity type by its `type_id`. |
 | `UpsertType`<br/>_synq.entities.custom.v1.TypesService_<br/>`POST /api/entities/custom/v1/types` | Create or update a custom entity type. |
+| `DeleteUserDescription`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions/delete` | Delete the description `id`. |
+| `UpsertUserDescription`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions` | Write the description `id` of an entity or of one of its columns. |
 | `DeleteKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha/{id}/delete` | Delete a page. |
 | `UpsertKnowledgePage`<br/>_synq.entities.knowledge_pages.v1alpha.KnowledgePagesService_<br/>`POST /api/entities/knowledge-pages/v1alpha` | Create a page, or change the page with this id. |
 | `CertifyEntities`<br/>_synq.entities.marks.v1alpha.EntityMarksService_<br/>`POST /api/entities/marks/v1alpha/certify` | Certify entities. |
@@ -1314,6 +1322,17 @@ Save, retry, overwrite and cancel the description edits that Coalesce Quality wr
 | `RetryDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha/retry` | Try a failed edit again. |
 | `UpsertDescriptionEdit`<br/>_synq.descriptionedits.v1alpha.DescriptionEditsService_<br/>`POST /api/description-edits/v1alpha` | Save a description for a table or a column. |
 
+## Manage User Descriptions
+
+`SCOPE_USER_DESCRIPTIONS_EDIT`
+
+Write, change and delete the descriptions that people write for entities and their columns.
+
+| Method | Description |
+| ------ | ----------- |
+| `DeleteUserDescription`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions/delete` | Delete the description `id`. |
+| `UpsertUserDescription`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions` | Write the description `id` of an entity or of one of its columns. |
+
 ## Endpoint reference
 
 Every public API method that a client or token can call, and the scopes that allow it. A call needs one of the listed scopes.
@@ -1521,6 +1540,11 @@ Every public API method that a client or token can call, and the scopes that all
 | `DeleteType`<br/>_synq.entities.custom.v1.TypesService_<br/>`DELETE /api/entities/custom/v1/types` | `SCOPE_ENTITY_TYPE_EDIT`<br/>`SCOPE_MCP_WRITE` |
 | `ListTypes`<br/>_synq.entities.custom.v1.TypesService_<br/>`POST /api/entities/custom/v1/types/list` | `SCOPE_ENTITY_READ`<br/>`SCOPE_ENTITY_TYPE_READ`<br/>`SCOPE_MCP_READ` |
 | `UpsertType`<br/>_synq.entities.custom.v1.TypesService_<br/>`POST /api/entities/custom/v1/types` | `SCOPE_ENTITY_TYPE_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `BatchGetUserDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions/by-id` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
+| `DeleteUserDescription`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions/delete` | `SCOPE_USER_DESCRIPTIONS_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `ListUserColumnDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`GET /api/entities/descriptions/v1alpha/user-descriptions/columns` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
+| `ListUserDescriptions`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`GET /api/entities/descriptions/v1alpha/user-descriptions` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
+| `UpsertUserDescription`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions` | `SCOPE_USER_DESCRIPTIONS_EDIT`<br/>`SCOPE_MCP_WRITE` |
 | `BatchGetEntities`<br/>_synq.entities.entities.v1.EntitiesService_<br/>`POST /api/entities/v1/by-id` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `GetEntity`<br/>_synq.entities.entities.v1.EntitiesService_ | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `ListEntities`<br/>_synq.entities.entities.v1.EntitiesService_<br/>`GET /api/entities/v1` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |

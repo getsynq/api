@@ -7,6 +7,7 @@ import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 import "synq/contextentries/v1alpha/context_entry.proto";
 import "synq/issues/actor/v1/actor.proto";
+import "synq/richtext/v1alpha/prosemirror.proto";
 import "synq/v1/pagination.proto";
 import "synq/v1/scope_authorization.proto";
 
@@ -146,7 +147,7 @@ message UpsertContextEntryRequest {
     ];
 
     // Deprecated: send `content.prosemirror_doc`.
-    ProsemirrorNode prosemirror_doc = 9 [deprecated = true];
+    synq.richtext.v1alpha.ProsemirrorNode prosemirror_doc = 9 [deprecated = true];
   }
 
   // The content of the entry, in one format. Required when creating, here or

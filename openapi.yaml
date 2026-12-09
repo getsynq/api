@@ -6304,7 +6304,7 @@ components:
                             title: prosemirror_doc
                             description: 'Deprecated: read `content.prosemirror_doc`.'
                             deprecated: true
-                            $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
+                            $ref: '#/components/schemas/synq.richtext.v1alpha.ProsemirrorNode'
                       title: prosemirror_doc
                       required:
                         - prosemirrorDoc
@@ -6359,7 +6359,7 @@ components:
                              without spaces, is at most 8 KiB. The API stores and returns it as
                              written: it does not check its shape and converts nothing. A reader
                              that needs Markdown converts it.
-                        $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
+                        $ref: '#/components/schemas/synq.richtext.v1alpha.ProsemirrorNode'
                   title: prosemirror_doc
                   required:
                     - prosemirrorDoc
@@ -6594,55 +6594,6 @@ components:
                     $ref: '#/components/schemas/synq.v1.PageInfo'
             title: ListContextEntriesResponse
             additionalProperties: false
-        synq.contextentries.v1alpha.ProsemirrorMark:
-            type: object
-            properties:
-                type:
-                    type: string
-                    description: The type of the mark, for example "bold" or "link".
-                attrs:
-                    description: |-
-                        The attributes of the mark, for example the `href` of a link. Unset when
-                         the mark has none.
-                    $ref: '#/components/schemas/google.protobuf.Struct'
-            title: ProsemirrorMark
-            additionalProperties: false
-            description: A mark on an inline ProseMirror node, for example bold, italic or a link.
-        synq.contextentries.v1alpha.ProsemirrorNode:
-            type: object
-            properties:
-                type:
-                    type: string
-                    description: The type of the node, for example "doc", "paragraph", "heading" or "text".
-                attrs:
-                    description: |-
-                        The attributes of the node, for example the level of a heading. Unset when
-                         the node has none.
-                    $ref: '#/components/schemas/google.protobuf.Struct'
-                content:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
-                    description: |-
-                        The child nodes, in order. Empty for a node with no children, such as a
-                         text node.
-                text:
-                    type: string
-                    description: The text of a "text" node. Empty for any other node.
-                marks:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorMark'
-                    description: |-
-                        The marks of an inline node, for example bold or a link on a text node.
-                         Empty when the node has none.
-            title: ProsemirrorNode
-            additionalProperties: false
-            description: |-
-                A node of a ProseMirror document. Its JSON form is the JSON form of
-                 ProseMirror, so the JSON that a ProseMirror editor returns for a document
-                 reads as a ProsemirrorNode as it is. `type` is a string, so any node type of
-                 the editor fits, with no change to this message.
         synq.contextentries.v1alpha.UpsertContextEntryRequest:
             type: object
             allOf:
@@ -6716,7 +6667,7 @@ components:
                             title: prosemirror_doc
                             description: 'Deprecated: send `content.prosemirror_doc`.'
                             deprecated: true
-                            $ref: '#/components/schemas/synq.contextentries.v1alpha.ProsemirrorNode'
+                            $ref: '#/components/schemas/synq.richtext.v1alpha.ProsemirrorNode'
                       title: prosemirror_doc
                       required:
                         - prosemirrorDoc
@@ -17247,6 +17198,345 @@ components:
             type: object
             title: UpsertTypeResponse
             additionalProperties: false
+        synq.entities.descriptions.v1alpha.BatchGetUserDescriptionsRequest:
+            type: object
+            properties:
+                entityIds:
+                    type: array
+                    items:
+                        type: string
+                        maxLength: 1024
+                        minLength: 1
+                        maxItems: 100
+                        minItems: 1
+                        uniqueItems: true
+                    maxItems: 100
+                    minItems: 1
+                    uniqueItems: true
+                    description: |-
+                        Ids of the entities to read, at most 100. Any member of an identity group
+                         reads the descriptions of the group.
+                format:
+                    description: |-
+                        The format of the content of each description. Unset returns the
+                         ProseMirror document.
+                    $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.ContentFormat'
+            title: BatchGetUserDescriptionsRequest
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.BatchGetUserDescriptionsResponse:
+            type: object
+            properties:
+                entities:
+                    type: object
+                    additionalProperties:
+                        title: value
+                        $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.EntityUserDescriptions'
+                    description: |-
+                        The descriptions keyed by the id as the request gave it. Every requested
+                         id has an entry, with no description when nobody wrote one.
+            title: BatchGetUserDescriptionsResponse
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.BatchGetUserDescriptionsResponse.EntitiesEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.EntityUserDescriptions'
+            title: EntitiesEntry
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.ContentFormat:
+            type: string
+            title: ContentFormat
+            enum:
+                - CONTENT_FORMAT_UNSPECIFIED
+                - CONTENT_FORMAT_PROSEMIRROR
+                - CONTENT_FORMAT_MARKDOWN
+            description: |-
+                The format of the content of a description in a response.
+
+                 A description is stored as a ProseMirror document. Markdown is converted
+                 from it with nothing lost: what Markdown cannot say, such as the alignment
+                 of a paragraph or a highlight, is written as inline HTML or kept in an HTML
+                 comment, and a mention is a link. Writing that Markdown back gives the same
+                 document.
+        synq.entities.descriptions.v1alpha.DeleteUserDescriptionRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                    description: Id of the description to delete.
+                etag:
+                    type: string
+                    maxLength: 200
+                    description: |-
+                        When set, the delete is refused with ABORTED if the description changed
+                         since this etag was read.
+                    nullable: true
+                actor:
+                    description: |-
+                        Who is making the change. Optional: the identity is completed from the
+                         calling credentials.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: DeleteUserDescriptionRequest
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.DeleteUserDescriptionResponse:
+            type: object
+            title: DeleteUserDescriptionResponse
+            additionalProperties: false
+            description: 'Empty: a delete returns nothing.'
+        synq.entities.descriptions.v1alpha.EntityUserDescriptions:
+            type: object
+            properties:
+                identityGroup:
+                    description: |-
+                        The identity group of the entity. It contains the id that you sent. An
+                         entity that shares its identity with no other entity is a group of its own.
+                         A description stored on any member shows on every member.
+                    $ref: '#/components/schemas/synq.entities.v1.IdentityGroup'
+                descriptions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.UserDescription'
+                    description: |-
+                        The descriptions of the entity itself. Usually one, none when nobody wrote
+                         one, and more than one when a merge of identity groups brought several
+                         together. The first is the one on the member that a new description is
+                         written on.
+            title: EntityUserDescriptions
+            additionalProperties: false
+            description: The user descriptions of one identity group, of the entity itself.
+        synq.entities.descriptions.v1alpha.ListUserColumnDescriptionsRequest:
+            type: object
+            properties:
+                entityId:
+                    type: string
+                    maxLength: 1024
+                    minLength: 1
+                    description: |-
+                        The entity whose columns to read. Any member of an identity group reads
+                         the column descriptions of the group.
+                cursor:
+                    type: string
+                    maxLength: 4096
+                    description: |-
+                        The page to read: `page_info.last_id` of the previous page. Empty for the
+                         first page.
+                format:
+                    description: |-
+                        The format of the content of each description. Unset returns the
+                         ProseMirror document.
+                    $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.ContentFormat'
+            title: ListUserColumnDescriptionsRequest
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.ListUserColumnDescriptionsResponse:
+            type: object
+            properties:
+                identityGroup:
+                    description: The identity group of `entity_id`. It contains the id that you sent.
+                    $ref: '#/components/schemas/synq.entities.v1.IdentityGroup'
+                descriptions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.UserDescription'
+                    description: |-
+                        The column descriptions of the page, each with the member it is stored
+                         on. When a merge of identity groups brought several together, a column
+                         has more than one.
+                pageInfo:
+                    description: '`last_id` is the cursor of the next page, empty on the last page.'
+                    $ref: '#/components/schemas/synq.v1.PageInfo'
+            title: ListUserColumnDescriptionsResponse
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.ListUserDescriptionsRequest:
+            type: object
+            properties:
+                pagination:
+                    description: |-
+                        The page to read, in the order of the canonical entity id. Without it, the
+                         response has every identity group. With it, the default page size is 100.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.v1.Pagination'
+            title: ListUserDescriptionsRequest
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.ListUserDescriptionsResponse:
+            type: object
+            properties:
+                entityIds:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        The canonical entity id of each identity group that holds a description,
+                         sorted. A group is listed once, whichever of its members hold the
+                         descriptions.
+                pageInfo:
+                    description: '`last_id` is the cursor of the next page, empty on the last page.'
+                    $ref: '#/components/schemas/synq.v1.PageInfo'
+            title: ListUserDescriptionsResponse
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.UpsertUserDescriptionRequest:
+            type: object
+            allOf:
+                - properties:
+                    id:
+                        type: string
+                        title: id
+                        format: uuid
+                        description: |-
+                            Id of the description, a UUID. Choose a new one to write a first
+                             description, and pass the id that you read to change one. A retry with the
+                             same id writes the same description.
+                    entityId:
+                        type: string
+                        title: entity_id
+                        maxLength: 1024
+                        minLength: 1
+                        description: |-
+                            The entity to describe, or the entity that has the column to describe. Any
+                             member of the identity group.
+                    columnName:
+                        type: string
+                        title: column_name
+                        maxLength: 1000
+                        description: |-
+                            Empty for the entity itself, else the name of the column, in any case. It
+                             is saved in lower case.
+                    etag:
+                        type: string
+                        title: etag
+                        maxLength: 200
+                        description: |-
+                            When set, the change is refused with ABORTED if the description changed
+                             since this etag was read, and with NOT_FOUND if there is no description
+                             `id`. Leave it empty to write a first description.
+                        nullable: true
+                    actor:
+                        title: actor
+                        description: |-
+                            Who is making the change. Optional: the identity is completed from the
+                             calling credentials. Set it to attribute the change to a person.
+                        $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                - oneOf:
+                    - properties:
+                        markdown:
+                            type: string
+                            title: markdown
+                            maxLength: 1048576
+                            minLength: 1
+                            description: |-
+                                Markdown, converted to a ProseMirror document and stored as one. See
+                                 `ContentFormat` for the Markdown that keeps everything a document can
+                                 say.
+                      title: markdown
+                      required:
+                        - markdown
+                    - properties:
+                        prosemirrorDoc:
+                            title: prosemirror_doc
+                            description: |-
+                                A ProseMirror document, its root node with `type` "doc". Its JSON,
+                                 without spaces, is at most 1 MiB. It is stored as written: its shape is
+                                 not checked.
+                            $ref: '#/components/schemas/synq.richtext.v1alpha.ProsemirrorNode'
+                      title: prosemirror_doc
+                      required:
+                        - prosemirrorDoc
+            title: UpsertUserDescriptionRequest
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.UpsertUserDescriptionResponse:
+            type: object
+            properties:
+                description:
+                    description: |-
+                        The description as stored, with its new etag. When the request changed
+                         nothing, the description and its etag are as they were.
+                    $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.UserDescription'
+                identityGroup:
+                    description: |-
+                        The identity group of `entity_id`. The description is stored on one of
+                         its members, which `description.provenance` names.
+                    $ref: '#/components/schemas/synq.entities.v1.IdentityGroup'
+            title: UpsertUserDescriptionResponse
+            additionalProperties: false
+        synq.entities.descriptions.v1alpha.UserDescription:
+            type: object
+            allOf:
+                - properties:
+                    id:
+                        type: string
+                        title: id
+                        description: |-
+                            Id of the description, a UUID that the client chooses when it writes the
+                             description first. Write it again with the same id to change it.
+                    provenance:
+                        title: provenance
+                        description: |-
+                            The member of the identity group that the description is stored on. It
+                             can differ from the entity id of the write. Output only.
+                        $ref: '#/components/schemas/synq.entities.v1.AspectProvenance'
+                    columnName:
+                        type: string
+                        title: column_name
+                        description: Empty for the entity itself, else the name of the column, in lower case.
+                    etag:
+                        type: string
+                        title: etag
+                        description: |-
+                            Entity tag for optimistic concurrency: pass it back on a change to guard
+                             against overwriting a concurrent one. Opaque, do not parse. Output only.
+                    createdAt:
+                        title: created_at
+                        description: When the description was first written. Output only.
+                        $ref: '#/components/schemas/google.protobuf.Timestamp'
+                    updatedAt:
+                        title: updated_at
+                        description: When the description was last changed. Output only.
+                        $ref: '#/components/schemas/google.protobuf.Timestamp'
+                    createdBy:
+                        title: created_by
+                        description: |-
+                            Who first wrote the description. Absent when it cannot be attributed to a
+                             person. Output only.
+                        $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                    updatedBy:
+                        title: updated_by
+                        description: |-
+                            Who last changed the description. Absent when it cannot be attributed to a
+                             person. Output only.
+                        $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                - oneOf:
+                    - properties:
+                        markdown:
+                            type: string
+                            title: markdown
+                            description: The document converted to Markdown. See `ContentFormat`.
+                      title: markdown
+                      required:
+                        - markdown
+                    - properties:
+                        prosemirrorDoc:
+                            title: prosemirror_doc
+                            description: |-
+                                A ProseMirror document, its root node with `type` "doc", as it was
+                                 written.
+                            $ref: '#/components/schemas/synq.richtext.v1alpha.ProsemirrorNode'
+                      title: prosemirror_doc
+                      required:
+                        - prosemirrorDoc
+            title: UserDescription
+            additionalProperties: false
+            description: |-
+                UserDescription is the description that a person wrote for an entity, or
+                 for one of its columns.
+
+                 An entity can be known under several entity ids that form an identity group,
+                 for example a dbt model and the warehouse table that it builds. A new
+                 description is stored on the warehouse table of the group, so the group
+                 usually has one description for the entity itself and one for each column
+                 name. A merge of two groups can leave several: a read returns them all, so
+                 that a person can reconcile them.
         synq.entities.entities.v1.BatchGetEntitiesRequest:
             type: object
             properties:
@@ -37766,6 +38056,57 @@ components:
             title: WorkspaceTarget
             additionalProperties: false
             description: WorkspaceTarget is the workspace as a whole.
+        synq.richtext.v1alpha.ProsemirrorMark:
+            type: object
+            properties:
+                type:
+                    type: string
+                    description: The type of the mark, for example "bold" or "link".
+                attrs:
+                    description: |-
+                        The attributes of the mark, for example the `href` of a link. Unset when
+                         the mark has none.
+                    $ref: '#/components/schemas/google.protobuf.Struct'
+            title: ProsemirrorMark
+            additionalProperties: false
+            description: A mark on an inline ProseMirror node, for example bold, italic or a link.
+        synq.richtext.v1alpha.ProsemirrorNode:
+            type: object
+            properties:
+                type:
+                    type: string
+                    description: The type of the node, for example "doc", "paragraph", "heading" or "text".
+                attrs:
+                    description: |-
+                        The attributes of the node, for example the level of a heading. Unset when
+                         the node has none.
+                    $ref: '#/components/schemas/google.protobuf.Struct'
+                content:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.richtext.v1alpha.ProsemirrorNode'
+                    description: |-
+                        The child nodes, in order. Empty for a node with no children, such as a
+                         text node.
+                text:
+                    type: string
+                    description: The text of a "text" node. Empty for any other node.
+                marks:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.richtext.v1alpha.ProsemirrorMark'
+                    description: |-
+                        The marks of an inline node, for example bold or a link on a text node.
+                         Empty when the node has none.
+            title: ProsemirrorNode
+            additionalProperties: false
+            description: |-
+                A node of a ProseMirror document. Its JSON form is the JSON form of
+                 ProseMirror, so the JSON that a ProseMirror editor returns for a document
+                 reads as a ProsemirrorNode as it is. `type` is a string, so any node type of
+                 the editor fits, with no change to this message.
+
+                 A document is its root node, with `type` "doc".
         synq.savedviews.v1.BatchGetRequest:
             type: object
             properties:
@@ -39047,6 +39388,7 @@ components:
                 - SCOPE_INGEST_CUBE
                 - SCOPE_DESCRIPTION_EDITS_READ
                 - SCOPE_DESCRIPTION_EDITS_EDIT
+                - SCOPE_USER_DESCRIPTIONS_EDIT
         synq.v1.Severity:
             type: string
             title: Severity
@@ -49092,6 +49434,190 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.entities.custom.v1.ListTypesResponse'
+    /api/entities/descriptions/v1alpha/user-descriptions:
+        get:
+            tags:
+                - synq.entities.descriptions.v1alpha.DescriptionsService
+            summary: ListUserDescriptions
+            description: |-
+                List the identity groups that hold a description, of the entity itself or
+                 of a column, each once, by its canonical entity id. Read the descriptions
+                 of the entities with `BatchGetUserDescriptions`, and those of their columns
+                 with `ListUserColumnDescriptions`.
+            operationId: synq.entities.descriptions.v1alpha.DescriptionsService.ListUserDescriptions
+            parameters:
+                - name: pagination.cursor
+                  in: query
+                  description: |-
+                    Opaque cursor token for the next page of results. If not provided, returns the first page.
+                     This is an encoded token that should be passed as-is from the previous PageInfo.last_id.
+                  schema:
+                    type: string
+                    title: cursor
+                    description: |-
+                        Opaque cursor token for the next page of results. If not provided, returns the first page.
+                         This is an encoded token that should be passed as-is from the previous PageInfo.last_id.
+                - name: pagination.pageSize
+                  in: query
+                  description: Maximum number of items to return in a single page. If not provided, defaults vary per API.
+                  schema:
+                    type: integer
+                    title: page_size
+                    minimum: 0
+                    format: int32
+                    description: Maximum number of items to return in a single page. If not provided, defaults vary per API.
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.ListUserDescriptionsResponse'
+        post:
+            tags:
+                - synq.entities.descriptions.v1alpha.DescriptionsService
+            summary: UpsertUserDescription
+            description: |-
+                Write the description `id` of an entity or of one of its columns. A new
+                 description, or a deleted one that comes back, is stored on the warehouse
+                 table of the identity group of `entity_id`, else on the member that comes
+                 first. A description that exists is changed on the member that holds it.
+                 The response names the member in `description.provenance` and returns
+                 the identity group of `entity_id`. Repeating the same request is harmless.
+
+                 Fails with `NOT_FOUND` if `entity_id` names no entity, or if `etag` is set
+                 and there is no description `id`. Fails with `FAILED_PRECONDITION` if
+                 `column_name` names no column of the entity, or two columns that differ
+                 only in case, or if `id` names the description of another column or of
+                 another identity group. Fails with `ALREADY_EXISTS` if a new description
+                 would sit beside one with another id on the same member and column: read
+                 it and write with its id. Fails with `ABORTED` if `etag` does not match
+                 the description. Fails with `INVALID_ARGUMENT` if the JSON of the document,
+                 Markdown converted, is larger than 1 MiB.
+            operationId: synq.entities.descriptions.v1alpha.DescriptionsService.UpsertUserDescription
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.UpsertUserDescriptionRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.UpsertUserDescriptionResponse'
+    /api/entities/descriptions/v1alpha/user-descriptions/by-id:
+        post:
+            tags:
+                - synq.entities.descriptions.v1alpha.DescriptionsService
+            summary: BatchGetUserDescriptions
+            description: |-
+                Read the user descriptions of entities themselves. Every description of
+                 the identity group is returned, each with the member it is stored on. Read
+                 the descriptions of their columns with `ListUserColumnDescriptions`.
+            operationId: synq.entities.descriptions.v1alpha.DescriptionsService.BatchGetUserDescriptions
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.BatchGetUserDescriptionsRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.BatchGetUserDescriptionsResponse'
+    /api/entities/descriptions/v1alpha/user-descriptions/columns:
+        get:
+            tags:
+                - synq.entities.descriptions.v1alpha.DescriptionsService
+            summary: ListUserColumnDescriptions
+            description: |-
+                List the user descriptions of the columns of an entity: every description
+                 of a column stored on a member of its identity group, sorted by the entity
+                 id of the member, then by column name, then by id.
+
+                 A page ends before the JSON of its documents passes 4 MiB, and holds at
+                 least one description, so a page stays well under the size of a gRPC
+                 message however long the documents are. The number of descriptions on a
+                 page varies with their length: read pages until `page_info.last_id` is
+                 empty.
+
+                 This List returns the descriptions, not their ids, unlike the other List
+                 RPCs: a read by id could not bound the size of its response.
+            operationId: synq.entities.descriptions.v1alpha.DescriptionsService.ListUserColumnDescriptions
+            parameters:
+                - name: entityId
+                  in: query
+                  description: |-
+                    The entity whose columns to read. Any member of an identity group reads
+                     the column descriptions of the group.
+                  schema:
+                    type: string
+                    title: entity_id
+                    maxLength: 1024
+                    minLength: 1
+                    description: |-
+                        The entity whose columns to read. Any member of an identity group reads
+                         the column descriptions of the group.
+                - name: cursor
+                  in: query
+                  description: |-
+                    The page to read: `page_info.last_id` of the previous page. Empty for the
+                     first page.
+                  schema:
+                    type: string
+                    title: cursor
+                    maxLength: 4096
+                    description: |-
+                        The page to read: `page_info.last_id` of the previous page. Empty for the
+                         first page.
+                - name: format
+                  in: query
+                  description: |-
+                    The format of the content of each description. Unset returns the
+                     ProseMirror document.
+                  schema:
+                    title: format
+                    description: |-
+                        The format of the content of each description. Unset returns the
+                         ProseMirror document.
+                    $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.ContentFormat'
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.ListUserColumnDescriptionsResponse'
+    /api/entities/descriptions/v1alpha/user-descriptions/delete:
+        post:
+            tags:
+                - synq.entities.descriptions.v1alpha.DescriptionsService
+            summary: DeleteUserDescription
+            description: |-
+                Delete the description `id`. Deleting a description that does not exist,
+                 or one already deleted, succeeds.
+
+                 Fails with `ABORTED` if `etag` does not match the description.
+            operationId: synq.entities.descriptions.v1alpha.DescriptionsService.DeleteUserDescription
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.DeleteUserDescriptionRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.DeleteUserDescriptionResponse'
     /api/entities/folders/v1/browse:
         get:
             tags:
@@ -68329,6 +68855,22 @@ tags:
          causing any side effects.
     - name: synq.entities.custom.v1.TypesService
       description: TypesService is a service for managing custom entity types.
+    - name: synq.entities.descriptions.v1alpha.DescriptionsService
+      description: |-
+        DescriptionsService writes and reads the descriptions of entities and their
+         columns. It serves the descriptions that people write: see
+         `UserDescription`.
+
+         The service is identity aware: any member of an identity group addresses
+         the group. A description written through the id of a dbt model is stored on
+         the warehouse table that the model builds, and shows on both.
+
+         A description is a ProseMirror document, stored and returned as written. A
+         write also takes Markdown, and a read also returns Markdown: see
+         `ContentFormat`. Pass the `etag` you last read on a change to guard against
+         overwriting a concurrent edit.
+
+         This API is in alpha: its shape may change without notice.
     - name: synq.entities.entities.v1.EntitiesService
       description: EntitiesService is a service for retriving any entity.
     - name: synq.entities.executions.v1.EntityExecutionsService

@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package synq.entities.descriptions.v1alpha;
+
+import "google/protobuf/timestamp.proto";
+import "synq/entities/v1/identity_group.proto";
+import "synq/issues/actor/v1/actor.proto";
+import "synq/richtext/v1alpha/prosemirror.proto";
+
+option go_package = "github.com/getsynq/api/entities/descriptions/v1alpha";
+
+// The format of the content of a description in a response.
+//
+// A description is stored as a ProseMirror document. Markdown is converted
+// from it with nothing lost: what Markdown cannot say, such as the alignment
+// of a paragraph or a highlight, is written as inline HTML or kept in an HTML
+// comment, and a mention is a link. Writing that Markdown back gives the same
+// document.
+enum ContentFormat {
+  // Read as `CONTENT_FORMAT_PROSEMIRROR`.
+  CONTENT_FORMAT_UNSPECIFIED = 0;
+  // The ProseMirror document, in `prosemirror_doc`.
+  CONTENT_FORMAT_PROSEMIRROR = 1;
+  // Markdown, in `markdown`.
+  CONTENT_FORMAT_MARKDOWN = 2;
+}
+
+// UserDescription is the description that a person wrote for an entity, or
+// for one of its columns.
+//
+// An entity can be known under several entity ids that form an identity group,
+// for example a dbt model and the warehouse table that it builds. A new
+// description is stored on the warehouse table of the group, so the group
+// usually has one description for the entity itself and one for each column
+// name. A merge of two groups can leave several: a read returns them all, so
+// that a person can reconcile them.
+message UserDescription {
+  // Id of the description, a UUID that the client chooses when it writes the
+  // description first. Write it again with the same id to change it.
+  string id = 10;
+
+  // The member of the identity group that the description is stored on. It
+  // can differ from the entity id of the write. Output only.
+  synq.entities.v1.AspectProvenance provenance = 1;
+
+  // Empty for the entity itself, else the name of the column, in lower case.
+  string column_name = 2;
+
+  // The description, in the format that the request asked for. Exactly one
+  // field is set.
+  oneof content {
+    // A ProseMirror document, its root node with `type` "doc", as it was
+    // written.
+    synq.richtext.v1alpha.ProsemirrorNode prosemirror_doc = 3;
+
+    // The document converted to Markdown. See `ContentFormat`.
+    string markdown = 9;
+  }
+
+  // Entity tag for optimistic concurrency: pass it back on a change to guard
+  // against overwriting a concurrent one. Opaque, do not parse. Output only.
+  string etag = 4;
+
+  // When the description was first written. Output only.
+  google.protobuf.Timestamp created_at = 5;
+
+  // When the description was last changed. Output only.
+  google.protobuf.Timestamp updated_at = 6;
+
+  // Who first wrote the description. Absent when it cannot be attributed to a
+  // person. Output only.
+  synq.issues.actor.v1.Actor created_by = 7;
+
+  // Who last changed the description. Absent when it cannot be attributed to a
+  // person. Output only.
+  synq.issues.actor.v1.Actor updated_by = 8;
+}
+
+// The user descriptions of one identity group, of the entity itself.
+message EntityUserDescriptions {
+  // The identity group of the entity. It contains the id that you sent. An
+  // entity that shares its identity with no other entity is a group of its own.
+  // A description stored on any member shows on every member.
+  synq.entities.v1.IdentityGroup identity_group = 1;
+
+  // The descriptions of the entity itself. Usually one, none when nobody wrote
+  // one, and more than one when a merge of identity groups brought several
+  // together. The first is the one on the member that a new description is
+  // written on.
+  repeated UserDescription descriptions = 2;
+
+  reserved 3;
+  reserved "column_descriptions";
+}

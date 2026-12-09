@@ -3,10 +3,10 @@ syntax = "proto3";
 package synq.contextentries.v1alpha;
 
 import "buf/validate/validate.proto";
-import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "synq/issues/actor/v1/actor.proto";
 import "synq/queries/v1/query.proto";
+import "synq/richtext/v1alpha/prosemirror.proto";
 
 option go_package = "github.com/getsynq/api/contextentries/v1alpha";
 
@@ -53,7 +53,7 @@ message ContextEntry {
     string markdown = 3 [deprecated = true];
 
     // Deprecated: read `content.prosemirror_doc`.
-    ProsemirrorNode prosemirror_doc = 14 [deprecated = true];
+    synq.richtext.v1alpha.ProsemirrorNode prosemirror_doc = 14 [deprecated = true];
   }
 
   // The content of the entry, in the format it was written in. Always set.
@@ -112,42 +112,8 @@ message ContextEntryContent {
     // without spaces, is at most 8 KiB. The API stores and returns it as
     // written: it does not check its shape and converts nothing. A reader
     // that needs Markdown converts it.
-    ProsemirrorNode prosemirror_doc = 2;
+    synq.richtext.v1alpha.ProsemirrorNode prosemirror_doc = 2;
   }
-}
-
-// A node of a ProseMirror document. Its JSON form is the JSON form of
-// ProseMirror, so the JSON that a ProseMirror editor returns for a document
-// reads as a ProsemirrorNode as it is. `type` is a string, so any node type of
-// the editor fits, with no change to this message.
-message ProsemirrorNode {
-  // The type of the node, for example "doc", "paragraph", "heading" or "text".
-  string type = 1;
-
-  // The attributes of the node, for example the level of a heading. Unset when
-  // the node has none.
-  google.protobuf.Struct attrs = 2;
-
-  // The child nodes, in order. Empty for a node with no children, such as a
-  // text node.
-  repeated ProsemirrorNode content = 3;
-
-  // The text of a "text" node. Empty for any other node.
-  string text = 4;
-
-  // The marks of an inline node, for example bold or a link on a text node.
-  // Empty when the node has none.
-  repeated ProsemirrorMark marks = 5;
-}
-
-// A mark on an inline ProseMirror node, for example bold, italic or a link.
-message ProsemirrorMark {
-  // The type of the mark, for example "bold" or "link".
-  string type = 1;
-
-  // The attributes of the mark, for example the `href` of a link. Unset when
-  // the mark has none.
-  google.protobuf.Struct attrs = 2;
 }
 
 // The state of one column name of an entry in the schema of its entity.
