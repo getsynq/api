@@ -16022,6 +16022,56 @@ components:
             title: ListCodeResponse
             additionalProperties: false
             description: ListCodeResponse is the response message for the ListCode method.
+        synq.entities.constraints.v1.BatchGetTableConstraintsRequest:
+            type: object
+            properties:
+                entityIds:
+                    type: array
+                    items:
+                        type: string
+                        maxLength: 1024
+                        minLength: 1
+                        maxItems: 100
+                        minItems: 1
+                        uniqueItems: true
+                    maxItems: 100
+                    minItems: 1
+                    uniqueItems: true
+                    description: |-
+                        Opaque ids of the entities to read. Any member of an identity group addresses the whole group.
+                         Get an id from another response, or resolve an identifier with
+                         synq.entities.resolve.v1.IdentifierResolveService first.
+            title: BatchGetTableConstraintsRequest
+            additionalProperties: false
+        synq.entities.constraints.v1.BatchGetTableConstraintsResponse:
+            type: object
+            properties:
+                entries:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.constraints.v1.TableConstraintsEntry'
+                    description: |-
+                        One entry for each identity group of the request, in the order of its first asked id. A group
+                         with no constraints has an entry with no constraints.
+            title: BatchGetTableConstraintsResponse
+            additionalProperties: false
+        synq.entities.constraints.v1.DeclaredTableConstraint:
+            type: object
+            properties:
+                constraint:
+                    description: |-
+                        The constraint. If a foreign key names its target table without an entity id,
+                         foreign_key_reference.referenced_entity_id holds the entity at the address of the target table,
+                         when exactly one entity is there.
+                    $ref: '#/components/schemas/synq.entities.v1.TableConstraint'
+                provenance:
+                    description: |-
+                        The member of the identity group that declares the constraint, for example the warehouse table
+                         or the dbt model.
+                    $ref: '#/components/schemas/synq.entities.v1.AspectProvenance'
+            title: DeclaredTableConstraint
+            additionalProperties: false
+            description: DeclaredTableConstraint is one constraint of an identity group, with the member that declares it.
         synq.entities.constraints.v1.GetTableConstraintsRequest:
             type: object
             properties:
@@ -16060,6 +16110,27 @@ components:
                     type: string
             title: GetTableConstraintsResponse
             additionalProperties: false
+        synq.entities.constraints.v1.TableConstraintsEntry:
+            type: object
+            properties:
+                identityGroup:
+                    description: The identity group.
+                    $ref: '#/components/schemas/synq.entities.v1.IdentityGroup'
+                requestedEntityIds:
+                    type: array
+                    items:
+                        type: string
+                        maxItems: 100
+                    maxItems: 100
+                    description: The ids of the request that address this identity group, in request order.
+                constraints:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.constraints.v1.DeclaredTableConstraint'
+                    description: The constraints of the group, sorted by the type, then by the columns, then by the name.
+            title: TableConstraintsEntry
+            additionalProperties: false
+            description: TableConstraintsEntry is the answer for one identity group of the request.
         synq.entities.coordinates.v1.BatchDatabaseCoordinatesRequest:
             type: object
             properties:
@@ -42751,6 +42822,32 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.entities.constraints.v1.GetTableConstraintsResponse'
+    /api/constraints/v1/table-constraints/by-id:
+        post:
+            tags:
+                - synq.entities.constraints.v1.TableConstraintsService
+            summary: BatchGetTableConstraints
+            description: |-
+                Get the constraints of several tables. Each entry answers for one identity group: the keys that
+                 the warehouse declares on a table and the keys that dbt declares on its model are one answer.
+                 When both state the same key, the warehouse key wins, with its is_enforced. Two keys are the
+                 same when they have the same type and the same columns, with the column names compared
+                 case-insensitively. A foreign key is the same key only if it also references the same table, and
+                 a check only if it also has the same expression.
+            operationId: synq.entities.constraints.v1.TableConstraintsService.BatchGetTableConstraints
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.entities.constraints.v1.BatchGetTableConstraintsRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.entities.constraints.v1.BatchGetTableConstraintsResponse'
     /api/context-entries/v1alpha:
         get:
             tags:

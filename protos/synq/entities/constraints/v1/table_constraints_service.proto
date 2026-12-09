@@ -5,6 +5,7 @@ package synq.entities.constraints.v1;
 import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "synq/entities/v1/identifier.proto";
+import "synq/entities/v1/identity_group.proto";
 import "synq/entities/v1/table_constraint.proto";
 import "synq/v1/scope_authorization.proto";
 
@@ -23,6 +24,27 @@ service TableConstraintsService {
       ]
     };
     option (google.api.http) = {get: "/api/constraints/v1/table-constraints"};
+  }
+
+  // Get the constraints of several tables. Each entry answers for one identity group: the keys that
+  // the warehouse declares on a table and the keys that dbt declares on its model are one answer.
+  // When both state the same key, the warehouse key wins, with its is_enforced. Two keys are the
+  // same when they have the same type and the same columns, with the column names compared
+  // case-insensitively. A foreign key is the same key only if it also references the same table, and
+  // a check only if it also has the same expression.
+  rpc BatchGetTableConstraints(BatchGetTableConstraintsRequest) returns (BatchGetTableConstraintsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_ENTITY_READ,
+        SCOPE_SRE_AGENT,
+        SCOPE_MCP_READ
+      ]
+    };
+    option (google.api.http) = {
+      post: "/api/constraints/v1/table-constraints/by-id"
+      body: "*"
+    };
   }
 }
 
@@ -45,4 +67,48 @@ message GetTableConstraintsResponse {
   string database_name = 5;
   string schema_name = 6;
   string object_name = 7;
+}
+
+message BatchGetTableConstraintsRequest {
+  // Opaque ids of the entities to read. Any member of an identity group addresses the whole group.
+  // Get an id from another response, or resolve an identifier with
+  // synq.entities.resolve.v1.IdentifierResolveService first.
+  repeated string entity_ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+    unique: true
+    items: {
+      string: {
+        min_len: 1
+        max_len: 1024
+      }
+    }
+  }];
+}
+
+message BatchGetTableConstraintsResponse {
+  // One entry for each identity group of the request, in the order of its first asked id. A group
+  // with no constraints has an entry with no constraints.
+  repeated TableConstraintsEntry entries = 1;
+}
+
+// TableConstraintsEntry is the answer for one identity group of the request.
+message TableConstraintsEntry {
+  // The identity group.
+  synq.entities.v1.IdentityGroup identity_group = 1;
+  // The ids of the request that address this identity group, in request order.
+  repeated string requested_entity_ids = 2 [(buf.validate.field).repeated.max_items = 100];
+  // The constraints of the group, sorted by the type, then by the columns, then by the name.
+  repeated DeclaredTableConstraint constraints = 3;
+}
+
+// DeclaredTableConstraint is one constraint of an identity group, with the member that declares it.
+message DeclaredTableConstraint {
+  // The constraint. If a foreign key names its target table without an entity id,
+  // foreign_key_reference.referenced_entity_id holds the entity at the address of the target table,
+  // when exactly one entity is there.
+  synq.entities.v1.TableConstraint constraint = 1;
+  // The member of the identity group that declares the constraint, for example the warehouse table
+  // or the dbt model.
+  synq.entities.v1.AspectProvenance provenance = 2;
 }

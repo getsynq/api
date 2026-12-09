@@ -116,6 +116,7 @@ View entities such as tables, dashboards, and jobs, along with their metadata.
 | `BatchChange`<br/>_synq.entities.changes.v1.ChangesService_<br/>`POST /api/changes/v1/by-id` | Get multiple entity changes by their IDs in a single request. |
 | `List`<br/>_synq.entities.changes.v1.ChangesService_<br/>`GET /api/changes/v1` | Retrieves the complete change history for specified entities. |
 | `GetCoverage`<br/>_synq.entities.checks.v1.ChecksCoverageService_ | Get the coverage of checks for a specific entity. |
+| `BatchGetTableConstraints`<br/>_synq.entities.constraints.v1.TableConstraintsService_<br/>`POST /api/constraints/v1/table-constraints/by-id` | Get the constraints of several tables. |
 | `GetTableConstraints`<br/>_synq.entities.constraints.v1.TableConstraintsService_<br/>`GET /api/constraints/v1/table-constraints` | Get table constraints (primary keys, foreign keys, indexes, etc.) for a given entity. |
 | `BatchDatabaseCoordinates`<br/>_synq.entities.coordinates.v1.DatabaseCoordinatesService_<br/>`POST /api/coordinates/v1/database/by-id` | Get multiple DatabaseCoordinates for identifiers. |
 | `BatchIdsByCoordinates`<br/>_synq.entities.coordinates.v1.DatabaseCoordinatesService_<br/>`POST /api/coordinates/v1/database/by-fqn` | Given database FQN return possible entity ids. |
@@ -809,6 +810,7 @@ Use any read-only MCP (Model Context Protocol) tool, including tools added in th
 | `ListRules`<br/>_synq.entities.checks.v2.ChecksCategorisationRulesService_<br/>`POST /api/entities/v2/checks/categorisation-rules/list` | List the rules that apply to the caller's workspace — its own rules plus the platform-provided ones — in the order they are tried. |
 | `PreviewRule`<br/>_synq.entities.checks.v2.ChecksCategorisationRulesService_<br/>`POST /api/entities/v2/checks/categorisation-rules/preview` | Report what a candidate rule would change, without saving it. |
 | `ListCode`<br/>_synq.entities.code.v1.CodeService_<br/>`GET /api/code/v1` | List all code artifacts associated with a specific entity. |
+| `BatchGetTableConstraints`<br/>_synq.entities.constraints.v1.TableConstraintsService_<br/>`POST /api/constraints/v1/table-constraints/by-id` | Get the constraints of several tables. |
 | `GetTableConstraints`<br/>_synq.entities.constraints.v1.TableConstraintsService_<br/>`GET /api/constraints/v1/table-constraints` | Get table constraints (primary keys, foreign keys, indexes, etc.) for a given entity. |
 | `BatchDatabaseCoordinates`<br/>_synq.entities.coordinates.v1.DatabaseCoordinatesService_<br/>`POST /api/coordinates/v1/database/by-id` | Get multiple DatabaseCoordinates for identifiers. |
 | `BatchIdsByCoordinates`<br/>_synq.entities.coordinates.v1.DatabaseCoordinatesService_<br/>`POST /api/coordinates/v1/database/by-fqn` | Given database FQN return possible entity ids. |
@@ -1517,6 +1519,7 @@ Every public API method that a client or token can call, and the scopes that all
 | `PreviewRule`<br/>_synq.entities.checks.v2.ChecksCategorisationRulesService_<br/>`POST /api/entities/v2/checks/categorisation-rules/preview` | `SCOPE_POLICIES_READ`<br/>`SCOPE_POLICIES_EDIT`<br/>`SCOPE_MCP_READ` |
 | `UpsertRule`<br/>_synq.entities.checks.v2.ChecksCategorisationRulesService_<br/>`POST /api/entities/v2/checks/categorisation-rules` | `SCOPE_POLICIES_EDIT`<br/>`SCOPE_MCP_WRITE` |
 | `ListCode`<br/>_synq.entities.code.v1.CodeService_<br/>`GET /api/code/v1` | `SCOPE_CODE_READ`<br/>`SCOPE_MCP_READ` |
+| `BatchGetTableConstraints`<br/>_synq.entities.constraints.v1.TableConstraintsService_<br/>`POST /api/constraints/v1/table-constraints/by-id` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `GetTableConstraints`<br/>_synq.entities.constraints.v1.TableConstraintsService_<br/>`GET /api/constraints/v1/table-constraints` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `BatchDatabaseCoordinates`<br/>_synq.entities.coordinates.v1.DatabaseCoordinatesService_<br/>`POST /api/coordinates/v1/database/by-id` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `BatchIdsByCoordinates`<br/>_synq.entities.coordinates.v1.DatabaseCoordinatesService_<br/>`POST /api/coordinates/v1/database/by-fqn` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
