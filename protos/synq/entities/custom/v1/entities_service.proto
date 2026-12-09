@@ -85,13 +85,15 @@ message UpsertEntityRequest {
 message Folder {
   // The folder names, root first. For example ["Finance", "Reports"] puts the
   // entity in the folder Reports, in the folder Finance. Custom entities with
-  // the same names are in the same folder.
+  // the same names are in the same folder. A name has no "/": give each
+  // folder as its own name.
   repeated string names = 1 [(buf.validate.field).repeated = {
     max_items: 10
     items: {
       string: {
         min_len: 1
         max_len: 200
+        not_contains: "/"
       }
     }
   }];

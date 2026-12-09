@@ -16795,11 +16795,14 @@ components:
                         maxLength: 200
                         minLength: 1
                         maxItems: 10
+                        description: |
+                            string.not_contains = "/"
                     maxItems: 10
                     description: |-
                         The folder names, root first. For example ["Finance", "Reports"] puts the
                          entity in the folder Reports, in the folder Finance. Custom entities with
-                         the same names are in the same folder.
+                         the same names are in the same folder. A name has no "/": give each
+                         folder as its own name.
             title: Folder
             additionalProperties: false
             description: Folder is the folder of a custom entity in the browser.
@@ -25167,6 +25170,8 @@ components:
                 - ENTITY_TYPE_SIGMA_ORGANIZATION
                 - ENTITY_TYPE_DOMO_PAGE
                 - ENTITY_TYPE_DOMO_DATASET
+                - ENTITY_TYPE_DOMO_INSTANCE
+                - ENTITY_TYPE_DOMO_CARD
                 - ENTITY_TYPE_MSSQL_TABLE
                 - ENTITY_TYPE_MSSQL_VIEW
                 - ENTITY_TYPE_MSSQL_PROCEDURE
@@ -25193,6 +25198,8 @@ components:
                 - ENTITY_TYPE_FABRIC_ACTIVATOR
                 - ENTITY_TYPE_FABRIC_ML_MODEL
                 - ENTITY_TYPE_FABRIC_ML_EXPERIMENT
+                - ENTITY_TYPE_FABRIC_DBT_JOB
+                - ENTITY_TYPE_FABRIC_DBT_PROJECT
                 - ENTITY_TYPE_DB2_TABLE
                 - ENTITY_TYPE_DB2_VIEW
                 - ENTITY_TYPE_DB2_PROCEDURE
