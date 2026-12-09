@@ -24168,8 +24168,56 @@ components:
                          does not report it. It is not an identity: a warehouse can give a new identifier to an object
                          replaced under the same name.
                     nullable: true
+                recreation:
+                    description: |-
+                        How often a statement in the warehouse's query history drops the table and creates it
+                         again. Unset when the query history holds no such statement in the last 30 days, or the
+                         integration does not fetch query history.
+                    $ref: '#/components/schemas/synq.entities.tableinfo.v1alpha.TableRecreation'
             title: TableInfo
             additionalProperties: false
+        synq.entities.tableinfo.v1alpha.TableRecreation:
+            type: object
+            properties:
+                recreated:
+                    type: boolean
+                    description: |-
+                        True when the table is created again on at least 2 of the days in recreated_days. One
+                         create alone is usually a deploy or the first build of the table.
+                recreatedDays:
+                    type: integer
+                    format: int32
+                    description: Count of distinct UTC days in the last 30 days on which a statement created the table.
+                lastRecreatedAt:
+                    description: When the last statement that created the table ran.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                entityId:
+                    type: string
+                    description: |-
+                        Opaque id of the table the statements created. It can differ from the requested entity when
+                         the request names an entity that shares an identity with the table, such as a dbt model.
+                transformPlatform:
+                    description: |-
+                        The transform tool whose tag the last statement that created the table carried:
+                         DATA_PLATFORM_TYPE_DBT, DATA_PLATFORM_TYPE_COALESCE or DATA_PLATFORM_TYPE_FIVETRAN for
+                         Fivetran Transformations. DATA_PLATFORM_TYPE_UNSPECIFIED when the statement carried no such
+                         tag.
+                    $ref: '#/components/schemas/synq.platforms.v1.DataPlatformType'
+                transformNodeId:
+                    type: string
+                    description: |-
+                        The node that tag names: the dbt node unique_id, such as `model.<project>.<name>`, or the
+                         Coalesce Transform node ID. Unset when the tag names no node.
+                    nullable: true
+            title: TableRecreation
+            additionalProperties: false
+            description: |-
+                TableRecreation says how often a statement drops a table and creates it again, read from the
+                 warehouse's query history: a CREATE [OR REPLACE] TABLE or VIEW (with no IF NOT EXISTS), a
+                 CREATE ... CLONE, or an ALTER TABLE ... SWAP WITH or RENAME TO that puts another table in its
+                 place. The new table has only the comments and tags that this statement sets. A description
+                 written to the warehouse is lost when the table is created again, so write it where the
+                 transform defines the table.
         synq.entities.typedefs.v1.EntityTraitDef:
             type: object
             properties:

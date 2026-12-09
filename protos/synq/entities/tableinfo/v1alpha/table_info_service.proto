@@ -6,6 +6,7 @@ import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 import "synq/entities/v1/identifier.proto";
+import "synq/platforms/v1/data_platform_types.proto";
 import "synq/v1/scope_authorization.proto";
 
 option go_package = "github.com/getsynq/api/entities/tableinfo/v1alpha";
@@ -78,6 +79,37 @@ message TableInfo {
   // does not report it. It is not an identity: a warehouse can give a new identifier to an object
   // replaced under the same name.
   optional string object_id = 11;
+  // How often a statement in the warehouse's query history drops the table and creates it
+  // again. Unset when the query history holds no such statement in the last 30 days, or the
+  // integration does not fetch query history.
+  TableRecreation recreation = 12;
+}
+
+// TableRecreation says how often a statement drops a table and creates it again, read from the
+// warehouse's query history: a CREATE [OR REPLACE] TABLE or VIEW (with no IF NOT EXISTS), a
+// CREATE ... CLONE, or an ALTER TABLE ... SWAP WITH or RENAME TO that puts another table in its
+// place. The new table has only the comments and tags that this statement sets. A description
+// written to the warehouse is lost when the table is created again, so write it where the
+// transform defines the table.
+message TableRecreation {
+  // True when the table is created again on at least 2 of the days in recreated_days. One
+  // create alone is usually a deploy or the first build of the table.
+  bool recreated = 1;
+  // Count of distinct UTC days in the last 30 days on which a statement created the table.
+  int32 recreated_days = 2;
+  // When the last statement that created the table ran.
+  google.protobuf.Timestamp last_recreated_at = 3;
+  // Opaque id of the table the statements created. It can differ from the requested entity when
+  // the request names an entity that shares an identity with the table, such as a dbt model.
+  string entity_id = 4;
+  // The transform tool whose tag the last statement that created the table carried:
+  // DATA_PLATFORM_TYPE_DBT, DATA_PLATFORM_TYPE_COALESCE or DATA_PLATFORM_TYPE_FIVETRAN for
+  // Fivetran Transformations. DATA_PLATFORM_TYPE_UNSPECIFIED when the statement carried no such
+  // tag.
+  synq.platforms.v1.DataPlatformType transform_platform = 5;
+  // The node that tag names: the dbt node unique_id, such as `model.<project>.<name>`, or the
+  // Coalesce Transform node ID. Unset when the tag names no node.
+  optional string transform_node_id = 6;
 }
 
 message BatchGetTableInfoResponse {
