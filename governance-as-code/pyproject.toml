@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "coalesce-quality-governance-as-code"
 version = "0.1.0"
-description = "Declaratively manage Coalesce Quality data products, owners, ownership and alert routing from a YAML file."
+description = "Deprecated, use synqcli. Declaratively manage Coalesce Quality data products, owners, ownership and alert routing from a YAML file."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }

@@ -1,11 +1,15 @@
 # governance-as-code
 
-> **Use `synqcli` for new work.** The Coalesce Quality CLI deploys data products, owners and
-> ownerships from its YAML config, beside monitors and SQL tests. It deletes what a config removes,
-> keeps app edits of keys that the config does not declare, and splits the work by namespace over
-> several repositories. To move, export your workspace with `synqcli export --dataproducts --owners`,
-> as [Move from the governance-as-code tool](https://github.com/getsynq/synqcli#move-from-the-governance-as-code-tool)
-> describes. The exported file keeps the UUIDs of your objects.
+> **This tool is deprecated and gets no new features.** Use
+> [`synqcli`](https://github.com/getsynq/synqcli), the Coalesce Quality CLI, instead. It deploys
+> data products, domains, owners and ownerships from YAML, in the same files as your monitors and
+> SQL tests. An OpenTofu and Terraform provider for the same objects is in development.
+>
+> To move to `synqcli`, export your workspace with
+> `synqcli export --namespace=<namespace> --dataproducts --domains --owners governance.yaml`.
+> The export keeps the ID of each object, so a deploy of the file creates nothing new.
+> [Move from the governance-as-code tool](https://github.com/getsynq/synqcli#move-from-the-governance-as-code-tool)
+> gives all the steps.
 
 Manage Coalesce Quality data products, owners, ownership and alert routing from
 a YAML file, through the public API. Write the state you want once, `plan` it,

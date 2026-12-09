@@ -610,8 +610,17 @@ def run(args):
     return 0
 
 
+DEPRECATION_NOTICE = (
+    "warning: governance-as-code is deprecated and gets no new features. "
+    "Use synqcli, the Coalesce Quality CLI, instead: "
+    "https://github.com/getsynq/synqcli#move-from-the-governance-as-code-tool"
+)
+
+
 def main():
     args = build_parser().parse_args()  # argparse exits 2 on unknown flags
+    # stderr, so the JSON on stdout stays parseable for agents.
+    print(DEPRECATION_NOTICE, file=sys.stderr)
     try:
         sys.exit(run(args))
     except (CliError, auth.AuthError) as e:

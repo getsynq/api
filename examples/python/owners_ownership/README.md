@@ -22,8 +22,8 @@ There are two scripts. They are the Python versions of the
 Both scripts create real resources, call the API, and delete the resources at
 the end, so you can run them again safely.
 
-> To manage these resources from files instead, see the
-> [`governance-as-code`](../../../governance-as-code) tool.
+> To manage these resources from files instead, use
+> [`synqcli`](https://github.com/getsynq/synqcli#owners-data-products-and-domains).
 
 ## Prerequisites
 
