@@ -2,8 +2,9 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.synq.io/governance-as-code/draft/governance.schema.json",
   "x-status": "draft",
+  "deprecated": true,
   "title": "Coalesce Quality: Governance as Code",
-  "description": "Manage your Coalesce Quality data products, owners, ownership and alert routing from one YAML file. Describe the state you want, then preview and apply it with the governance-as-code tool. The file holds no credentials. Authentication is configured separately.",
+  "description": "Deprecated: use synqcli, the Coalesce Quality CLI, and its schema https://schemas.synq.io/synq-monitors/v1/config.schema.json. Manage your Coalesce Quality data products, owners, ownership and alert routing from one YAML file. Describe the state you want, then preview and apply it with the governance-as-code tool. The file holds no credentials. Authentication is configured separately.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
