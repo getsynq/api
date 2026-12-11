@@ -224,6 +224,12 @@ message ReconciliationAudit {
   // without a window, or for a window whose lookback is not positive.
   // Together with cutoff_result it tells which slice of data the run compared.
   optional WindowResult window_result = 14;
+
+  // Share of rows that agree between source and target. Set for a
+  // ROW_CHECKSUM reconciliation whose quick check matched, or whose drill
+  // covered the whole dataset. Not set when the run failed, when the drill
+  // did not run, or when it resumed from the segments of an earlier run.
+  optional MatchResult match_result = 15;
 }
 
 // ColumnDifference is one column whose presence or type differs between the
@@ -304,6 +310,46 @@ message WindowResult {
   // Predicate the window added to the target. Empty on the same conditions
   // as source_where.
   string target_where = 7;
+}
+
+// MatchResult is the share of rows that agree between source and target in
+// one run of a reconciliation.
+//
+// A row is identified by its key. A key present on both sides with equal
+// values is a matched row. A key present on one side only, and a key present
+// on both sides with different values, is a mismatched row.
+message MatchResult {
+  // Number of distinct keys on either side. A key present on both sides
+  // counts once.
+  int64 compared_rows = 1;
+
+  // Number of keys present on both sides with equal values.
+  int64 matched_rows = 2;
+
+  // matched_rows divided by compared_rows, times 100. 100 when compared_rows
+  // is 0.
+  double match_percentage = 3;
+
+  // True when one or more drifted segments were not compared row by row.
+  // Each row of such a segment counts as a mismatched row, and its rows on
+  // both sides count as compared rows. The real match percentage is then at
+  // least match_percentage.
+  bool lower_bound = 4;
+
+  // The match_threshold of the reconciliation, when set.
+  optional double threshold = 5;
+
+  // Number of keys present in the source and absent from the target, in the
+  // segments compared row by row.
+  int64 missing_in_target_rows = 6;
+
+  // Number of keys present in the target and absent from the source, in the
+  // segments compared row by row.
+  int64 missing_in_source_rows = 7;
+
+  // Number of keys present on both sides with different values, in the
+  // segments compared row by row.
+  int64 modified_rows = 8;
 }
 
 // CutoffResult captures the runtime resolution of a cutoff filter.
@@ -549,6 +595,23 @@ message MismatchLeafDetail {
 
   // Total number of row mismatches (may exceed row_mismatches length due to sample_limit).
   int32 row_mismatch_count = 11;
+
+  // Number of mismatched rows of each type, before sample_limit. Set when the
+  // segment was compared row by row, also at the count_only reporting level,
+  // where row_mismatches stays empty.
+  optional RowMismatchCounts row_mismatch_counts = 12;
+}
+
+// RowMismatchCounts counts the mismatched rows of one segment by type.
+message RowMismatchCounts {
+  // Rows present in the target and absent from the source.
+  int64 missing_in_source = 1;
+
+  // Rows present in the source and absent from the target.
+  int64 missing_in_target = 2;
+
+  // Rows present on both sides with different values.
+  int64 modified = 3;
 }
 
 // SegmentMismatchType categorizes how rows differ between source and target.

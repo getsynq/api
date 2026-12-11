@@ -160,6 +160,9 @@ message ReconciliationSummary {
   // Cutoff value the run resolved. Unset when no cutoff was configured or
   // no cutoff was applied.
   optional string cutoff_value = 10;
+  // Share of rows that agree between source and target, as in
+  // ReconciliationAudit.match_result.
+  optional MatchResult match_result = 11;
 }
 
 message GetAuditLogRequest {

@@ -1691,6 +1691,20 @@ components:
                          every column is compared at the precision its types on both sides allow.
                     nullable: true
                     $ref: '#/components/schemas/synq.agent.recon.v1.ComparisonConfig'
+                matchThreshold:
+                    type: number
+                    maximum: 100
+                    minimum: 0
+                    format: double
+                    description: |-
+                        Lowest match percentage, from 0 to 100, that a run accepts. Only used
+                         when mode is ROW_CHECKSUM. A run whose rows differ, but whose match
+                         percentage is at or above it, reports MISMATCHED_WITHIN_THRESHOLD instead
+                         of MISMATCHED. When set, drifted segments are compared row by row also at
+                         the count_only reporting level, so that the match percentage is exact.
+                         Row keys are still reported only at the with_keys and detailed levels.
+                         When not set, any difference reports MISMATCHED.
+                    nullable: true
             title: Reconciliation
             required:
                 - name
@@ -1704,6 +1718,7 @@ components:
                 aggregate_config_required // aggregate config is required when mode is AGGREGATE
                 key_column_and_key_columns_mutually_exclusive // set either key_column (single) or key_columns (composite), not both
                 key_column_required_for_non_aggregate // key_column or key_columns is required unless mode is AGGREGATE
+                match_threshold_row_checksum_only // match_threshold works in row_checksum mode only. In row_count mode use row_count.thresholds, in aggregate mode use aggregate.thresholds
         synq.agent.recon.v1.ReconciliationConfigSummary:
             type: object
             properties:

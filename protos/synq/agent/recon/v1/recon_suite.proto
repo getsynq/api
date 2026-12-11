@@ -161,6 +161,11 @@ message Reconciliation {
     message: "aggregate config is required when mode is AGGREGATE"
     expression: "this.mode != 3 || has(this.aggregate)"
   };
+  option (buf.validate.message).cel = {
+    id: "match_threshold_row_checksum_only"
+    message: "match_threshold works in row_checksum mode only. In row_count mode use row_count.thresholds, in aggregate mode use aggregate.thresholds"
+    expression: "!has(this.match_threshold) || this.mode == 0 || this.mode == 2"
+  };
 
   // Unique machine identifier within the suite. Alphanumerics, hyphens, and underscores. May be a UUID.
   string name = 1 [(buf.validate.field) = {
@@ -284,6 +289,18 @@ message Reconciliation {
   // comparison settings. When not set, the suite's apply, and without those
   // every column is compared at the precision its types on both sides allow.
   optional ComparisonConfig comparison = 25;
+
+  // Lowest match percentage, from 0 to 100, that a run accepts. Only used
+  // when mode is ROW_CHECKSUM. A run whose rows differ, but whose match
+  // percentage is at or above it, reports MISMATCHED_WITHIN_THRESHOLD instead
+  // of MISMATCHED. When set, drifted segments are compared row by row also at
+  // the count_only reporting level, so that the match percentage is exact.
+  // Row keys are still reported only at the with_keys and detailed levels.
+  // When not set, any difference reports MISMATCHED.
+  optional double match_threshold = 26 [(buf.validate.field).double = {
+    gte: 0
+    lte: 100
+  }];
 }
 
 // ComparisonConfig controls how column values are compared in ROW_CHECKSUM
