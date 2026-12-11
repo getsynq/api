@@ -154,6 +154,12 @@ message ReconciliationSummary {
   bool overall_match = 7;
   // Error message if the reconciliation failed.
   string error = 8;
+  // Time range the reconciliation's window resolved to on this run.
+  // Unset on the same conditions as ReconciliationAudit.window_result.
+  optional WindowResult window_result = 9;
+  // Cutoff value the run resolved. Unset when no cutoff was configured or
+  // no cutoff was applied.
+  optional string cutoff_value = 10;
 }
 
 message GetAuditLogRequest {
@@ -166,4 +172,7 @@ message GetAuditLogRequest {
 
 message GetAuditLogResponse {
   AuditLog audit_log = 1;
+
+  // A link to the run in the app. Empty when the deployment has no app URL.
+  optional string url = 2;
 }

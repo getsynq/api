@@ -212,6 +212,98 @@ message ReconciliationAudit {
   // Captures the derived watermark values, final cutoff, and WHERE clauses
   // so the run can be fully understood and reproduced.
   optional CutoffResult cutoff_result = 13;
+
+  // Columns whose presence or type differs between the source and the target
+  // query, as their query shapes report them: removed from target and type
+  // changed in source column order, then added on target in target column
+  // order. Empty when the two shapes agree or when a shape could not be read.
+  // A difference does not change the outcome of the reconciliation.
+  repeated ColumnDifference schema_differences = 20;
+
+  // Time range the reconciliation's window resolved to on this run. Unset
+  // without a window, or for a window whose lookback is not positive.
+  // Together with cutoff_result it tells which slice of data the run compared.
+  optional WindowResult window_result = 14;
+}
+
+// ColumnDifference is one column whose presence or type differs between the
+// source and the target query.
+message ColumnDifference {
+  // What differs.
+  ColumnDifferenceKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
+  // Column name as the source side reports it. Empty for
+  // COLUMN_DIFFERENCE_KIND_ADDED_ON_TARGET.
+  string source_column = 2;
+
+  // Column name as the target side reports it. Empty for
+  // COLUMN_DIFFERENCE_KIND_REMOVED_FROM_TARGET.
+  string target_column = 3;
+
+  // The source column's type as the source warehouse names it. Empty for
+  // COLUMN_DIFFERENCE_KIND_ADDED_ON_TARGET.
+  string source_type = 4;
+
+  // The target column's type as the target warehouse names it. Empty for
+  // COLUMN_DIFFERENCE_KIND_REMOVED_FROM_TARGET.
+  string target_type = 5;
+}
+
+// ColumnDifferenceKind says how a column differs between the source and the
+// target query.
+enum ColumnDifferenceKind {
+  COLUMN_DIFFERENCE_KIND_UNSPECIFIED = 0;
+
+  // The source query has the column and the target query does not.
+  COLUMN_DIFFERENCE_KIND_REMOVED_FROM_TARGET = 1;
+
+  // The target query has the column and the source query does not.
+  COLUMN_DIFFERENCE_KIND_ADDED_ON_TARGET = 2;
+
+  // Both queries have the column with different types. On one kind of
+  // warehouse this is any difference in the declared type. Between two kinds
+  // it is a different kind of value (a number against text, a date against a
+  // timestamp), or two decimals that declare different scales.
+  COLUMN_DIFFERENCE_KIND_TYPE_CHANGED = 3;
+}
+
+// WindowResult captures the runtime resolution of a reconciliation's window.
+// The configuration (column, lookback, strategy) is copied from the
+// reconciliation so the audit holds what the run used, also after the suite
+// changes.
+message WindowResult {
+  // First instant the window covers, inclusive.
+  // The value {{window_start}} resolved to.
+  google.protobuf.Timestamp start = 1;
+
+  // End of the window. For a sliding window it is the run's reference time
+  // and does not limit the rows. For a fixed window it is the last period
+  // boundary, and rows at or after it are left out.
+  // The value {{window_end}} resolved to, unless a suite variable of that
+  // name overrides it.
+  google.protobuf.Timestamp end = 2;
+
+  // Lookback the window used.
+  google.protobuf.Duration lookback = 3;
+
+  // Strategy the window used: sliding or fixed, never unspecified.
+  WindowStrategy strategy = 4;
+
+  // Column the window filters on. Empty when the window has no column and
+  // only the {{window_start}} and {{window_end}} variables restrict the queries.
+  string column = 5;
+
+  // Predicate the window added to the source. Empty when the source was not
+  // filtered on the column: it is a query, or its WHERE already references the
+  // window variables.
+  string source_where = 6;
+
+  // Predicate the window added to the target. Empty on the same conditions
+  // as source_where.
+  string target_where = 7;
 }
 
 // CutoffResult captures the runtime resolution of a cutoff filter.

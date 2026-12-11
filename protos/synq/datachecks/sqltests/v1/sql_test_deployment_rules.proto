@@ -3,6 +3,7 @@ syntax = "proto3";
 package synq.datachecks.sqltests.v1;
 
 import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
 import "synq/datachecks/sqltests/v1/sql_tests.proto";
 import "synq/monitors/automated_monitors/v1/deployment_rules.proto";
 import "synq/v1/source.proto";
@@ -128,6 +129,11 @@ message SqlTestsQueryConfig {
   // not run it; call TriggerDatachecks with `include_after_run` to run it
   // yourself. Valid only with an empty `recurrence_rule`.
   bool after_run = 10;
+  // Applied to every test this rule deploys. How far back the time placeholders
+  // `{{ last_executed_at }}` and `{{ last_passed_at }}` of a test may reach, for
+  // example 6h or 1d. See SqlTest.lookback. When not set, each test uses the
+  // default lookback of SqlTest.lookback.
+  optional google.protobuf.Duration lookback = 11 [(buf.validate.field).duration.gt = {seconds: 0}];
 }
 
 // SqlTestsExclusiveQueryConfig selects tables and views by query and takes
@@ -186,6 +192,11 @@ message SqlTestsStaticConfig {
   // not run it; call TriggerDatachecks with `include_after_run` to run it
   // yourself. Valid only with an empty `recurrence_rule`.
   bool after_run = 7;
+  // Applied to every test this rule deploys. How far back the time placeholders
+  // `{{ last_executed_at }}` and `{{ last_passed_at }}` of a test may reach, for
+  // example 6h or 1d. See SqlTest.lookback. When not set, each test uses the
+  // default lookback of SqlTest.lookback.
+  optional google.protobuf.Duration lookback = 8 [(buf.validate.field).duration.gt = {seconds: 0}];
 }
 
 // SqlTestsExclusiveStaticConfig marks a single fixed path as exclusively owned by
