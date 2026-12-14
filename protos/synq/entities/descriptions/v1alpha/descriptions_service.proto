@@ -64,7 +64,10 @@ service DescriptionsService {
 
   // List the user descriptions of the columns of an entity: every description
   // of a column stored on a member of its identity group, sorted by the entity
-  // id of the member, then by column name, then by id.
+  // id of the member, then by column name, then by id. `column_names` keeps
+  // the descriptions of some columns only. Each description gives the name
+  // of its column as the warehouse spells it, and says if the schema still
+  // has the column: see `UserDescription.column_state`.
   //
   // A page ends before the JSON of its documents passes 4 MiB, and holds at
   // least one description, so a page stays well under the size of a gRPC
@@ -95,13 +98,13 @@ service DescriptionsService {
   //
   // Fails with `NOT_FOUND` if `entity_id` names no entity, or if `etag` is set
   // and there is no description `id`. Fails with `FAILED_PRECONDITION` if
-  // `column_name` names no column of the entity, or two columns that differ
-  // only in case, or if `id` names the description of another column or of
-  // another identity group. Fails with `ALREADY_EXISTS` if a new description
-  // would sit beside one with another id on the same member and column: read
-  // it and write with its id. Fails with `ABORTED` if `etag` does not match
-  // the description. Fails with `INVALID_ARGUMENT` if the JSON of the document,
-  // Markdown converted, is larger than 1 MiB.
+  // `column_name` names no column of the entity, or two columns, or if `id`
+  // names the description of another column or of another identity group.
+  // Fails with `ALREADY_EXISTS` if a new description would sit beside one with
+  // another id on the same member and column: read it and write with its id.
+  // Fails with `ABORTED` if `etag` does not match the description. Fails with
+  // `INVALID_ARGUMENT` if the JSON of the document, Markdown converted, is
+  // larger than 512 KiB.
   rpc UpsertUserDescription(UpsertUserDescriptionRequest) returns (UpsertUserDescriptionResponse) {
     option idempotency_level = IDEMPOTENT;
     option (synq.v1.scope_authorization) = {
@@ -195,6 +198,19 @@ message ListUserColumnDescriptionsRequest {
   // The format of the content of each description. Unset returns the
   // ProseMirror document.
   ContentFormat format = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // The columns to read, at most 1000. Each is the name of a column or its
+  // native name, as `UserDescription.native_column_name` gives it, in any
+  // case. Empty reads every column. Send the same names with each page.
+  repeated string column_names = 4 [(buf.validate.field).repeated = {
+    max_items: 1000
+    items: {
+      string: {
+        min_len: 1
+        max_len: 1000
+      }
+    }
+  }];
 }
 
 message ListUserColumnDescriptionsResponse {
@@ -223,8 +239,9 @@ message UpsertUserDescriptionRequest {
     max_len: 1024
   }];
 
-  // Empty for the entity itself, else the name of the column, in any case. It
-  // is saved in lower case.
+  // Empty for the entity itself, else the name of the column or its native
+  // name, as `UserDescription.native_column_name` gives it, in any case. The
+  // name of the column is saved in lower case.
   string column_name = 2 [(buf.validate.field).string.max_len = 1000];
 
   // The description, in one format. The response returns it in the same
@@ -233,8 +250,8 @@ message UpsertUserDescriptionRequest {
     option (buf.validate.oneof).required = true;
 
     // A ProseMirror document, its root node with `type` "doc". Its JSON,
-    // without spaces, is at most 1 MiB. It is stored as written: its shape is
-    // not checked.
+    // without spaces, is at most 512 KiB. It is stored as written: its shape
+    // is not checked.
     synq.richtext.v1alpha.ProsemirrorNode prosemirror_doc = 3;
 
     // Markdown, converted to a ProseMirror document and stored as one. See
@@ -242,7 +259,7 @@ message UpsertUserDescriptionRequest {
     // say.
     string markdown = 6 [(buf.validate.field).string = {
       min_len: 1
-      max_len: 1048576
+      max_len: 524288
     }];
   }
 

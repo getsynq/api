@@ -23,7 +23,8 @@ option go_package = "github.com/getsynq/api/entities/knowledge_pages/v1alpha";
 service KnowledgePagesService {
   // Create a page, or change the page with this id. A field that is set is
   // written, and a field that is not set keeps its value. Repeating the same
-  // request is harmless. A page deleted earlier comes back under its id.
+  // request is harmless. The id of a deleted page cannot be used again: a write
+  // to it fails with ALREADY_EXISTS. Create a page with a new id instead.
   rpc UpsertKnowledgePage(UpsertKnowledgePageRequest) returns (UpsertKnowledgePageResponse) {
     option idempotency_level = IDEMPOTENT;
     option (synq.v1.scope_authorization) = {

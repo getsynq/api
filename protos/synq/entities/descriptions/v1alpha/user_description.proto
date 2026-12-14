@@ -35,6 +35,19 @@ enum ContentFormat {
 // name. A merge of two groups can leave several: a read returns them all, so
 // that a person can reconcile them.
 message UserDescription {
+  // The state of the column of a column description in the schema of the
+  // entity.
+  enum ColumnState {
+    // The state is not known: the description is of the entity itself, or
+    // the schema of the entity could not be read.
+    COLUMN_STATE_UNSPECIFIED = 0;
+    // The schema of the entity has a column of this name.
+    COLUMN_STATE_FOUND = 1;
+    // The schema of the entity has no column of this name, for example because
+    // the column was renamed or removed, or the entity has no schema.
+    COLUMN_STATE_NOT_FOUND = 2;
+  }
+
   // Id of the description, a UUID that the client chooses when it writes the
   // description first. Write it again with the same id to change it.
   string id = 10;
@@ -45,6 +58,15 @@ message UserDescription {
 
   // Empty for the entity itself, else the name of the column, in lower case.
   string column_name = 2;
+
+  // The name of the column as the platform spells it, as the schema of the
+  // entity shows it, for example `CUSTOMER_ID`. Empty for the entity itself,
+  // and when `column_state` is not COLUMN_STATE_FOUND. Output only.
+  string native_column_name = 11;
+
+  // If the schema of the entity has the column `column_name`. Unspecified for
+  // the entity itself, and when the schema could not be read. Output only.
+  ColumnState column_state = 12;
 
   // The description, in the format that the request asked for. Exactly one
   // field is set.
