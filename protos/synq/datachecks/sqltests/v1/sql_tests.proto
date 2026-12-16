@@ -175,6 +175,17 @@ message SqlTest {
   // `include_after_run` to run it yourself. Valid only with an empty
   // `recurrence_rule`.
   bool after_run = 21;
+
+  // Coalesce Quality path of the test, in the form
+  // `sqlt-<integration_id>::<test uuid>`. OUTPUT ONLY: ignored on a write, so a
+  // test keeps its path whatever value is sent here.
+  //
+  // It equals the `sql_test_path` column of the SQL test audit table and
+  // `SqlTestAudit.sql_test_path`, so use it to join a test to its audit rows.
+  // `id` holds your external id when the test has one, and the path only when
+  // it has none. Every request that takes a SQL test id accepts this value too.
+  // Empty means the path is not known.
+  string sql_test_path = 22;
 }
 
 // InputTable is a table reference resolved from the SQL expression of a SqlTest.
