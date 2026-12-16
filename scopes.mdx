@@ -583,7 +583,9 @@ Create, update, and delete owners and their notification channels (Slack, email,
 | Method | Description |
 | ------ | ----------- |
 | `DeleteOwner`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/delete` | Delete an owner and all of its ownerships. |
+| `DeleteOwnerKind`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/kinds/delete` | Delete an owner kind. |
 | `UpsertOwner`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1` | Create or update an owner. |
+| `UpsertOwnerKind`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/kinds` | Create or update an owner kind. |
 
 ## Read Owners
 
@@ -597,7 +599,9 @@ View owners and their notification channels.
 | `BatchGetOverlayMemberCounts`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/member-counts` | Count the members of each named overlay. |
 | `GetCoverageSummary`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/coverage-summary` | Count coverage over one or more named candidate sets, without listing the assets themselves. |
 | `ListEntityCoverage`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/coverage` | List the candidate assets together with the overlays claiming each, and narrow them to what is or is not covered. |
+| `BatchGetEntityOwners`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/entity-owners/batch-get` | Get all owners of each asset: the owner, its kind and why it is an owner. |
 | `BatchGetOwners`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/batch-get` | Fetch multiple owners by id. |
+| `ListOwnerKinds`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1/kinds` | List the owner kinds of the workspace, in the order of `position`. |
 | `ListOwners`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1` | List the owners in the workspace, paginated. |
 
 ## Edit Ownership
@@ -904,8 +908,10 @@ Use any read-only MCP (Model Context Protocol) tool, including tools added in th
 | `BatchGetOverlayMemberCounts`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/member-counts` | Count the members of each named overlay. |
 | `GetCoverageSummary`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/coverage-summary` | Count coverage over one or more named candidate sets, without listing the assets themselves. |
 | `ListEntityCoverage`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/coverage` | List the candidate assets together with the overlays claiming each, and narrow them to what is or is not covered. |
+| `BatchGetEntityOwners`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/entity-owners/batch-get` | Get all owners of each asset: the owner, its kind and why it is an owner. |
 | `BatchGetOwners`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/batch-get` | Fetch multiple owners by id. |
 | `BatchGetOwnerships`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/ownerships/batch-get` | Fetch multiple ownerships by id (across owners). |
+| `ListOwnerKinds`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1/kinds` | List the owner kinds of the workspace, in the order of `position`. |
 | `ListOwners`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1` | List the owners in the workspace, paginated. |
 | `ListOwnerships`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1/{owner_id}/ownerships` | List the ownerships of an owner, paginated. |
 | `ResolveQuery`<br/>_synq.queries.v1.QueriesService_<br/>`POST /api/queries/v1/resolve` | Evaluate a selection and return the matched entity ids, paginated. |
@@ -1718,13 +1724,17 @@ Every public API method that a client or token can call, and the scopes that all
 | `BatchGetOverlayMemberCounts`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/member-counts` | `SCOPE_OWNERS_READ`<br/>`SCOPE_DATAPRODUCT_READ`<br/>`SCOPE_MCP_READ` |
 | `GetCoverageSummary`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/coverage-summary` | `SCOPE_OWNERS_READ`<br/>`SCOPE_DATAPRODUCT_READ`<br/>`SCOPE_MCP_READ` |
 | `ListEntityCoverage`<br/>_synq.overlays.v1.OverlaysService_<br/>`POST /api/overlays/v1/coverage` | `SCOPE_OWNERS_READ`<br/>`SCOPE_DATAPRODUCT_READ`<br/>`SCOPE_MCP_READ` |
+| `BatchGetEntityOwners`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/entity-owners/batch-get` | `SCOPE_OWNERS_READ`<br/>`SCOPE_MCP_READ` |
 | `BatchGetOwners`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/batch-get` | `SCOPE_OWNERS_READ`<br/>`SCOPE_MCP_READ` |
 | `BatchGetOwnerships`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/ownerships/batch-get` | `SCOPE_OWNERSHIP_READ`<br/>`SCOPE_MCP_READ` |
 | `DeleteOwner`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/delete` | `SCOPE_OWNERS_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `DeleteOwnerKind`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/kinds/delete` | `SCOPE_OWNERS_EDIT` |
 | `DeleteOwnership`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/ownerships/delete` | `SCOPE_OWNERSHIP_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `ListOwnerKinds`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1/kinds` | `SCOPE_OWNERS_READ`<br/>`SCOPE_MCP_READ` |
 | `ListOwners`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1` | `SCOPE_OWNERS_READ`<br/>`SCOPE_MCP_READ` |
 | `ListOwnerships`<br/>_synq.owners.v1.OwnersService_<br/>`GET /api/owners/v1/{owner_id}/ownerships` | `SCOPE_OWNERSHIP_READ`<br/>`SCOPE_MCP_READ` |
 | `UpsertOwner`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1` | `SCOPE_OWNERS_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `UpsertOwnerKind`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/kinds` | `SCOPE_OWNERS_EDIT` |
 | `UpsertOwnership`<br/>_synq.owners.v1.OwnersService_<br/>`POST /api/owners/v1/{owner_id}/ownerships` | `SCOPE_OWNERSHIP_EDIT`<br/>`SCOPE_MCP_WRITE` |
 | `SetPlatformAuthentication`<br/>_synq.platforms.v1.PlatformsService_<br/>`POST /api/platforms/v1` | `SCOPE_INTEGRATION_EDIT` |
 | `GenerateQuery`<br/>_synq.queries.v1.NLQueryService_<br/>`POST /api/queries/v1/generate` | `SCOPE_ENTITY_READ` |
