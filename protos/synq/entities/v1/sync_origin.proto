@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package synq.entities.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/getsynq/api/entities/v1";
+
+// The external system that a synced object comes from, for example a
+// description that a person wrote in a data catalog. The sync sends it on
+// each write. The server stores it with the time of the write and returns both
+// on read. The server does not use the values.
+//
+// A write with no origin is a write by a person, and it clears the origin
+// that is stored.
+message SyncOrigin {
+  // The system, for example `coalesce_catalog`. A stable key, not a display
+  // name.
+  string system = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // The integration of the system in the workspace, when there is one.
+  string integration_id = 2 [(buf.validate.field).string.max_len = 200];
+
+  // The id of the object in the system.
+  string external_id = 3 [(buf.validate.field).string.max_len = 1000];
+
+  // A link to the object in the system, when there is one.
+  string url = 4 [(buf.validate.field).string.max_len = 2000];
+
+  // Output-only. The time of the write that stored this origin. The server
+  // ignores this value on a write.
+  google.protobuf.Timestamp synced_at = 5;
+}

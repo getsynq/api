@@ -25,4 +25,8 @@ message MySQLCloudConf {
   }];
   // Fully-qualified table for storing SQL test audit logs.
   optional string audit_table_fqn = 5;
+  // The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+  // The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+  // Has no effect without audit_table_fqn.
+  optional bool audit_table_user_managed = 6;
 }

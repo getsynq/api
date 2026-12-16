@@ -35,6 +35,10 @@ message SnowflakeCloudConf {
   repeated string fetch_query_logs_databases = 9;
   // Fully-qualified table for storing SQL test audit logs.
   optional string audit_table_fqn = 10;
+  // The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+  // The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+  // Has no effect without audit_table_fqn.
+  optional bool audit_table_user_managed = 23;
   // Skip GET_DDL for table definitions (use query logs instead).
   optional bool no_get_ddl = 11;
   // Ingest Snowflake Tasks metadata.

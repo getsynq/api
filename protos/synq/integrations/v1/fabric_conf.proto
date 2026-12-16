@@ -51,6 +51,10 @@ message FabricCloudConf {
   // [warehouse].[schema].[table]. The warehouse must be a Fabric Warehouse in
   // the same workspace, not a read-only Lakehouse SQL analytics endpoint.
   optional string audit_table_fqn = 7;
+  // The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+  // The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+  // Has no effect without audit_table_fqn.
+  optional bool audit_table_user_managed = 8;
 }
 
 // Microsoft Fabric Entra service-principal credentials.

@@ -2,8 +2,10 @@ syntax = "proto3";
 
 package synq.entities.descriptions.v1alpha;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "synq/entities/v1/identity_group.proto";
+import "synq/entities/v1/sync_origin.proto";
 import "synq/issues/actor/v1/actor.proto";
 import "synq/richtext/v1alpha/prosemirror.proto";
 
@@ -69,7 +71,7 @@ message UserDescription {
   ColumnState column_state = 12;
 
   // The description, in the format that the request asked for. Exactly one
-  // field is set.
+  // field is set, except on a read with `skip_content`, where none is.
   oneof content {
     // A ProseMirror document, its root node with `type` "doc", as it was
     // written.
@@ -96,6 +98,11 @@ message UserDescription {
   // Who last changed the description. Absent when it cannot be attributed to a
   // person. Output only.
   synq.issues.actor.v1.Actor updated_by = 8;
+
+  // The external system that the description is synced from, as the last
+  // write gave it. Absent when a person wrote the description in Quality, or
+  // changed it last. Output only.
+  optional synq.entities.v1.SyncOrigin sync_origin = 13;
 }
 
 // The user descriptions of one identity group, of the entity itself.
@@ -107,9 +114,15 @@ message EntityUserDescriptions {
 
   // The descriptions of the entity itself. Usually one, none when nobody wrote
   // one, and more than one when a merge of identity groups brought several
-  // together. The first is the one on the member that a new description is
-  // written on.
+  // together. A description stored on `new_description_entity_id` comes
+  // first.
   repeated UserDescription descriptions = 2;
+
+  // The id of the member of the identity group that a new description of the
+  // entity is stored on, the warehouse table when the group has one. Use it to
+  // show where the first description of an entity goes before anyone writes
+  // one. Empty if not known. Output only.
+  string new_description_entity_id = 4 [(buf.validate.field).string.max_len = 1024];
 
   reserved 3;
   reserved "column_descriptions";

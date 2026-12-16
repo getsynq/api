@@ -33,6 +33,10 @@ message RedshiftCloudConf {
   // Auto-creation quotes the value as a single identifier, so a schema-qualified
   // name only works against a table you have created yourself.
   optional string audit_table_fqn = 8;
+  // The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+  // The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+  // Has no effect without audit_table_fqn.
+  optional bool audit_table_user_managed = 10;
   // Read each table's DDL with SHOW TABLE (one statement per table).
   optional bool use_show_create_table = 9;
 }

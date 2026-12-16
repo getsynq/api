@@ -17331,8 +17331,16 @@ components:
                 format:
                     description: |-
                         The format of the content of each description. Unset returns the
-                         ProseMirror document.
+                         ProseMirror document. Ignored with `skip_content`.
                     $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.ContentFormat'
+                skipContent:
+                    type: boolean
+                    description: |-
+                        Leave the content of each description out: neither `prosemirror_doc` nor
+                         `markdown` is set. Everything else is read as usual, so the response still says which
+                         entities have a description, and when each was written and by whom. The
+                         size of the response then does not depend on the length of the
+                         descriptions.
             title: BatchGetUserDescriptionsRequest
             additionalProperties: false
         synq.entities.descriptions.v1alpha.BatchGetUserDescriptionsResponse:
@@ -17414,8 +17422,16 @@ components:
                     description: |-
                         The descriptions of the entity itself. Usually one, none when nobody wrote
                          one, and more than one when a merge of identity groups brought several
-                         together. The first is the one on the member that a new description is
-                         written on.
+                         together. A description stored on `new_description_entity_id` comes
+                         first.
+                newDescriptionEntityId:
+                    type: string
+                    maxLength: 1024
+                    description: |-
+                        The id of the member of the identity group that a new description of the
+                         entity is stored on, the warehouse table when the group has one. Use it to
+                         show where the first description of an entity goes before anyone writes
+                         one. Empty if not known. Output only.
             title: EntityUserDescriptions
             additionalProperties: false
             description: The user descriptions of one identity group, of the entity itself.
@@ -17543,6 +17559,14 @@ components:
                             Who is making the change. Optional: the identity is completed from the
                              calling credentials. Set it to attribute the change to a person.
                         $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                    syncOrigin:
+                        title: sync_origin
+                        description: |-
+                            The external system that the description is synced from. Set it only
+                             when a sync writes the description. A write without it is a write by a
+                             person, and it clears the origin that is stored.
+                        nullable: true
+                        $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
                 - oneOf:
                     - properties:
                         markdown:
@@ -17644,6 +17668,14 @@ components:
                             Who last changed the description. Absent when it cannot be attributed to a
                              person. Output only.
                         $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                    syncOrigin:
+                        title: sync_origin
+                        description: |-
+                            The external system that the description is synced from, as the last
+                             write gave it. Absent when a person wrote the description in Quality, or
+                             changed it last. Output only.
+                        nullable: true
+                        $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
                 - oneOf:
                     - properties:
                         markdown:
@@ -25714,6 +25746,16 @@ components:
                 - ENTITY_TYPE_SALESFORCE_OBJECT
                 - ENTITY_TYPE_SALESFORCE_REPORT
                 - ENTITY_TYPE_SALESFORCE_DASHBOARD
+                - ENTITY_TYPE_STRATEGY_ENVIRONMENT
+                - ENTITY_TYPE_STRATEGY_PROJECT
+                - ENTITY_TYPE_STRATEGY_DASHBOARD
+                - ENTITY_TYPE_STRATEGY_DOCUMENT
+                - ENTITY_TYPE_STRATEGY_REPORT
+                - ENTITY_TYPE_STRATEGY_CUBE
+                - ENTITY_TYPE_STRATEGY_METRIC
+                - ENTITY_TYPE_STRATEGY_ATTRIBUTE
+                - ENTITY_TYPE_STRATEGY_FACT
+                - ENTITY_TYPE_STRATEGY_TABLE
                 - ENTITY_TYPE_CUSTOM_ENTITY_GENERIC
                 - ENTITY_TYPE_CUSTOM_ENTITY_CUSTOM_TYPE_MIN
                 - ENTITY_TYPE_CUSTOM_ENTITY_CUSTOM_TYPE_MAX
@@ -25799,6 +25841,7 @@ components:
                 - EXECUTION_TYPE_SYNQ_CUSTOM_ENTITY_MEASUREMENT
                 - EXECUTION_TYPE_MANUAL_ISSUE
                 - EXECUTION_TYPE_ENTITY_CERTIFICATION
+                - EXECUTION_TYPE_ENTITY_DEPRECATION
                 - EXECUTION_TYPE_TABLEAU_USAGE_REPORT
                 - EXECUTION_TYPE_TABLEAU_EXTRACT
                 - EXECUTION_TYPE_AIRFLOW_DAG
@@ -27143,6 +27186,43 @@ components:
                 - integrationId
                 - fqn
             additionalProperties: false
+        synq.entities.v1.SyncOrigin:
+            type: object
+            properties:
+                system:
+                    type: string
+                    maxLength: 100
+                    minLength: 1
+                    description: |-
+                        The system, for example `coalesce_catalog`. A stable key, not a display
+                         name.
+                integrationId:
+                    type: string
+                    maxLength: 200
+                    description: The integration of the system in the workspace, when there is one.
+                externalId:
+                    type: string
+                    maxLength: 1000
+                    description: The id of the object in the system.
+                url:
+                    type: string
+                    maxLength: 2000
+                    description: A link to the object in the system, when there is one.
+                syncedAt:
+                    description: |-
+                        Output-only. The time of the write that stored this origin. The server
+                         ignores this value on a write.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+            title: SyncOrigin
+            additionalProperties: false
+            description: |-
+                The external system that a synced object comes from, for example a
+                 description that a person wrote in a data catalog. The sync sends it on
+                 each write. The server stores it with the time of the write and returns both
+                 on read. The server does not use the values.
+
+                 A write with no origin is a write by a person, and it clears the origin
+                 that is stored.
         synq.entities.v1.SynqPathIdentifier:
             type: object
             properties:
@@ -30358,6 +30438,13 @@ components:
                         Fully-qualified table for storing SQL test audit logs
                          (e.g. "project.dataset.table").
                     nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
+                    nullable: true
                 datasets:
                     type: array
                     items:
@@ -30540,6 +30627,13 @@ components:
                     type: string
                     description: Fully-qualified table for storing SQL test audit logs.
                     nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
+                    nullable: true
                 cluster:
                     description: |-
                         How ClickHouse system tables are read. Omit to keep reading across a cluster
@@ -30660,6 +30754,14 @@ components:
                         type: string
                         title: audit_table_fqn
                         description: Fully-qualified table for storing SQL test audit logs.
+                        nullable: true
+                    auditTableUserManaged:
+                        type: boolean
+                        title: audit_table_user_managed
+                        description: |-
+                            The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                             The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                             Has no effect without audit_table_fqn.
                         nullable: true
                     disableUnityTableLineage:
                         type: boolean
@@ -30802,6 +30904,13 @@ components:
                     type: string
                     description: Fully qualified table for storing SQL test audit logs.
                     nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
+                    nullable: true
             title: Db2CloudConf
             additionalProperties: false
             description: |
@@ -30924,6 +31033,13 @@ components:
                     type: string
                     description: Fully-qualified table for storing SQL test audit logs.
                     nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
+                    nullable: true
             title: DuckDBCloudConf
             additionalProperties: false
             description: |-
@@ -31005,6 +31121,14 @@ components:
                             Fully-qualified table for storing SQL test audit logs, as a three-part
                              [warehouse].[schema].[table]. The warehouse must be a Fabric Warehouse in
                              the same workspace, not a read-only Lakehouse SQL analytics endpoint.
+                        nullable: true
+                    auditTableUserManaged:
+                        type: boolean
+                        title: audit_table_user_managed
+                        description: |-
+                            The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                             The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                             Has no effect without audit_table_fqn.
                         nullable: true
                 - oneOf:
                     - properties:
@@ -31479,6 +31603,13 @@ components:
                     type: string
                     description: Fully-qualified table for storing SQL test audit logs.
                     nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
+                    nullable: true
             title: MSSQLCloudConf
             additionalProperties: false
             description: |-
@@ -31515,6 +31646,13 @@ components:
                 auditTableFqn:
                     type: string
                     description: Fully-qualified table for storing SQL test audit logs.
+                    nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
                     nullable: true
             title: MySQLCloudConf
             additionalProperties: false
@@ -31573,6 +31711,13 @@ components:
                     type: string
                     description: Fully-qualified table for storing SQL test audit logs.
                     nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
+                    nullable: true
             title: OracleCloudConf
             additionalProperties: false
             description: |-
@@ -31615,6 +31760,13 @@ components:
                         Table name for storing SQL test audit logs (e.g., 'sql_test_audit').
                          Auto-creation quotes the value as a single identifier, so a schema-qualified
                          name only works against a table you have created yourself.
+                    nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
                     nullable: true
             title: PostgresCloudConf
             additionalProperties: false
@@ -31665,6 +31817,13 @@ components:
                         Table name for storing SQL test audit logs (e.g., 'sql_test_audit').
                          Auto-creation quotes the value as a single identifier, so a schema-qualified
                          name only works against a table you have created yourself.
+                    nullable: true
+                auditTableUserManaged:
+                    type: boolean
+                    description: |-
+                        The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                         The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                         Has no effect without audit_table_fqn.
                     nullable: true
                 useShowCreateTable:
                     type: boolean
@@ -31740,6 +31899,14 @@ components:
                         type: string
                         title: audit_table_fqn
                         description: Fully-qualified table for storing SQL test audit logs.
+                        nullable: true
+                    auditTableUserManaged:
+                        type: boolean
+                        title: audit_table_user_managed
+                        description: |-
+                            The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                             The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                             Has no effect without audit_table_fqn.
                         nullable: true
                     noGetDdl:
                         type: boolean
@@ -31955,6 +32122,14 @@ components:
                         type: string
                         title: audit_table_fqn
                         description: Fully-qualified table for storing SQL test audit logs.
+                        nullable: true
+                    auditTableUserManaged:
+                        type: boolean
+                        title: audit_table_user_managed
+                        description: |-
+                            The customer creates the audit table themselves and Coalesce Quality never runs CREATE TABLE for it.
+                             The connection then needs INSERT on the table, and SELECT to show stored failing rows and for SQL tests that store a row limit.
+                             Has no effect without audit_table_fqn.
                         nullable: true
                 - oneOf:
                     - properties:
@@ -50368,7 +50543,9 @@ paths:
             description: |-
                 Read the user descriptions of entities themselves. Every description of
                  the identity group is returned, each with the member it is stored on. Read
-                 the descriptions of their columns with `ListUserColumnDescriptions`.
+                 the descriptions of their columns with `ListUserColumnDescriptions`. Set
+                 `skip_content` to learn which entities have a description without reading
+                 the descriptions.
             operationId: synq.entities.descriptions.v1alpha.DescriptionsService.BatchGetUserDescriptions
             requestBody:
                 content:
@@ -69838,6 +70015,9 @@ tags:
          write also takes Markdown, and a read also returns Markdown: see
          `ContentFormat`. Pass the `etag` you last read on a change to guard against
          overwriting a concurrent edit.
+
+         A description that a sync writes from an external system carries its
+         `sync_origin`. A write by a person clears it.
 
          This API is in alpha: its shape may change without notice.
     - name: synq.entities.entities.v1.EntitiesService
