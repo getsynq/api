@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package synq.owners.v1;
+
+import "google/protobuf/timestamp.proto";
+import "synq/issues/actor/v1/actor.proto";
+
+option go_package = "github.com/getsynq/api/owners/v1";
+
+// An owner kind is what an owner is for an asset, for example "Business owner"
+// or "Technical owner". Each workspace has its own list of kinds. An ownership
+// has one kind or no kind. A kind gives no permission.
+//
+// The first read or write of the kinds of a workspace creates four default
+// kinds, one for each maintainer kind. A maintainer that a source declares
+// shows under the default kind of its maintainer kind. A caller that can edit
+// owners can rename, recolour or delete a default kind, as any other kind. A
+// deleted default kind does not come back.
+message OwnerKind {
+  // Opaque id of the kind (a UUID). The server gives each default kind a
+  // stable id.
+  string id = 1;
+
+  // The name of the kind, for example "Business owner". The names of the live
+  // kinds of a workspace are unique, ignoring case.
+  string name = 2;
+
+  // The colour of the kind in the app, as `#RRGGBB`. Empty if not set.
+  string color = 3;
+
+  // The place of the kind in the list. The app shows the kinds in this order.
+  int32 position = 4;
+
+  // The maintainer kind that this kind shows. A maintainer of this maintainer
+  // kind shows as an owner of this kind. In a workspace, only one live kind can
+  // have a given maintainer kind.
+  MaintainerKind maintainer_kind = 5;
+
+  // Entity tag for optimistic concurrency. Form: `W/"<id>-<version>"`. Opaque.
+  string etag = 6;
+
+  // Who created the kind. Output-only.
+  synq.issues.actor.v1.Actor created_by = 7;
+
+  // Who last edited the kind. Output-only.
+  synq.issues.actor.v1.Actor updated_by = 8;
+
+  // When the kind was created. Output-only.
+  google.protobuf.Timestamp created_at = 9;
+
+  // When the kind was deleted, if it was. Output-only.
+  optional google.protobuf.Timestamp deleted_at = 10;
+}
+
+// MaintainerKind is what a source declares a user to be for an asset.
+enum MaintainerKind {
+  // No maintainer kind.
+  MAINTAINER_KIND_UNSPECIFIED = 0;
+  // The user is responsible for the asset as a technical object, for example
+  // the owner that the warehouse or the BI tool names.
+  MAINTAINER_KIND_TECHNICAL_OWNER = 1;
+  // The user is responsible for what the asset means to the business.
+  MAINTAINER_KIND_BUSINESS_OWNER = 2;
+  // The user governs the documentation, the quality and the access of the
+  // asset.
+  MAINTAINER_KIND_DATA_STEWARD = 3;
+  // The user changed the asset: its creator or its last editor.
+  MAINTAINER_KIND_EDITOR = 4;
+}

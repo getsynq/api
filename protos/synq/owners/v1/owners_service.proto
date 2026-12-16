@@ -7,7 +7,9 @@ import "google/api/annotations.proto";
 import "synq/issues/actor/v1/actor.proto";
 import "synq/owners/v1/contact.proto";
 import "synq/owners/v1/owner.proto";
+import "synq/owners/v1/owner_kind.proto";
 import "synq/owners/v1/ownership.proto";
+import "synq/owners/v1/resolved_owner.proto";
 import "synq/v1/config.proto";
 import "synq/v1/pagination.proto";
 import "synq/v1/scope_authorization.proto";
@@ -163,6 +165,78 @@ service OwnersService {
       body: "*"
     };
   }
+
+  // List the owner kinds of the workspace, in the order of `position`. The
+  // first read in a workspace creates the four default kinds.
+  rpc ListOwnerKinds(ListOwnerKindsRequest) returns (ListOwnerKindsResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_OWNERS_READ,
+        SCOPE_SRE_AGENT,
+        SCOPE_MCP_READ
+      ]
+    };
+    option (google.api.http) = {get: "/api/owners/v1/kinds"};
+  }
+
+  // Create or update an owner kind. The caller gives the id (a UUID). The
+  // write changes the fields that it sets. An omitted field keeps its stored
+  // value. A write with the id of a deleted kind restores the kind.
+  rpc UpsertOwnerKind(UpsertOwnerKindRequest) returns (UpsertOwnerKindResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (synq.v1.scope_authorization) = {
+      scopes: [SCOPE_OWNERS_EDIT]
+    };
+    option (google.api.http) = {
+      post: "/api/owners/v1/kinds"
+      body: "*"
+    };
+  }
+
+  // Delete an owner kind. The same transaction removes the kind from its
+  // ownerships. The ownerships keep their owner and their assets. A delete of
+  // an unknown or deleted kind succeeds.
+  rpc DeleteOwnerKind(DeleteOwnerKindRequest) returns (DeleteOwnerKindResponse) {
+    option idempotency_level = IDEMPOTENT;
+    option (synq.v1.scope_authorization) = {
+      scopes: [SCOPE_OWNERS_EDIT]
+    };
+    option (google.api.http) = {
+      post: "/api/owners/v1/kinds/delete"
+      body: "*"
+    };
+  }
+
+  // Get all owners of each asset: the owner, its kind and why it is an owner.
+  // An owner comes from one of these sources:
+  //
+  // - an ownership that names the asset;
+  // - an ownership query that matches the asset;
+  // - an ownership of a data product that contains the asset;
+  // - a maintainer that a source declares.
+  //
+  // Maintainers are in the response only if the caller has
+  // `SCOPE_PLATFORM_USERS_READ`.
+  //
+  // An ownership that names the asset shows immediately for that asset. For
+  // the other entities of the identity group of the asset, and for an
+  // ownership query or a data product, the owner shows after the next refresh
+  // of the membership index.
+  rpc BatchGetEntityOwners(BatchGetEntityOwnersRequest) returns (BatchGetEntityOwnersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_OWNERS_READ,
+        SCOPE_SRE_AGENT,
+        SCOPE_MCP_READ
+      ]
+    };
+    option (google.api.http) = {
+      post: "/api/owners/v1/entity-owners/batch-get"
+      body: "*"
+    };
+  }
 }
 
 // A wrapper giving the contact set explicit presence on write, so a partial
@@ -232,6 +306,14 @@ message UpsertOwnerRequest {
   // If true, the server does all checks of the write and writes nothing. The
   // response is the same as for a write, or the same error.
   bool validate_only = 10;
+
+  // A short text about the owner. Omit to keep the stored text. Pass an empty
+  // string to clear it.
+  optional string description = 11 [(buf.validate.field).string.max_len = 2000];
+
+  // The colour of the owner, as `#RRGGBB`. Omit to keep the stored colour. Pass
+  // an empty string to clear it.
+  optional string color = 12 [(buf.validate.field).string.pattern = "^(#[0-9a-fA-F]{6})?$"];
 }
 
 message UpsertOwnerResponse {
@@ -304,7 +386,9 @@ message UpsertOwnershipRequest {
   string id = 2 [(buf.validate.field).string.uuid = true];
   // Which assets this ownership covers.
   OwnershipSelection selection = 3 [(buf.validate.field).required = true];
-  // How alerts fire for the covered assets. Optional.
+  // How alerts fire for the covered assets. Optional. The write replaces the
+  // stored alert, so an omitted alert removes it. To keep the stored alert,
+  // send it again.
   AlertConfig alert = 4;
   // Optional optimistic-concurrency guard.
   optional string etag = 5;
@@ -325,6 +409,14 @@ message UpsertOwnershipRequest {
   // If true, the server does all checks of the write and writes nothing. The
   // response is the same as for a write, or the same error.
   bool validate_only = 8;
+  // The id of the owner kind. Omit to keep the stored kind. A new ownership
+  // with no kind_id has no kind. Pass an empty string to remove the kind. A
+  // set id must name a live kind of the workspace. This is the only field
+  // that keeps its stored value when omitted. To change only the kind, also
+  // send the stored selection and alert.
+  // The pattern accepts a UUID or the empty string: `string.uuid` refuses the
+  // empty string of a set optional field.
+  optional string kind_id = 9 [(buf.validate.field).string = {pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$"}];
 }
 
 message UpsertOwnershipResponse {
@@ -383,3 +475,78 @@ message DeleteOwnershipRequest {
 }
 
 message DeleteOwnershipResponse {}
+
+message ListOwnerKindsRequest {
+  // Include deleted kinds.
+  bool include_deleted = 1;
+}
+
+message ListOwnerKindsResponse {
+  // The kinds, in the order of `position`, then of `name`.
+  repeated OwnerKind kinds = 1;
+}
+
+message UpsertOwnerKindRequest {
+  // Opaque id of the kind (a UUID). The same id updates the same kind.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // The name. Required when creating.
+  optional string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // The colour, as `#RRGGBB`. Pass an empty string to clear it.
+  optional string color = 3 [(buf.validate.field).string.pattern = "^(#[0-9a-fA-F]{6})?$"];
+  // The place in the list. If omitted on create, the kind goes last.
+  optional int32 position = 4;
+  // The maintainer kind that this kind shows. Pass MAINTAINER_KIND_UNSPECIFIED
+  // to clear it.
+  optional MaintainerKind maintainer_kind = 5 [(buf.validate.field).enum.defined_only = true];
+  // Optional optimistic-concurrency guard.
+  optional string etag = 6;
+  // Who is performing this write. Optional.
+  synq.issues.actor.v1.Actor actor = 7;
+}
+
+message UpsertOwnerKindResponse {
+  // The stored kind after the write.
+  OwnerKind kind = 1;
+}
+
+message DeleteOwnerKindRequest {
+  // The id of the kind to delete.
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  // Optional optimistic-concurrency guard.
+  optional string etag = 2;
+  // Who is performing this write. Optional.
+  synq.issues.actor.v1.Actor actor = 3;
+}
+
+message DeleteOwnerKindResponse {}
+
+message BatchGetEntityOwnersRequest {
+  // The entity ids of the assets (1-1000, unique).
+  repeated string entity_ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 1000
+    unique: true
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2048
+      }
+    }
+  }];
+}
+
+message BatchGetEntityOwnersResponse {
+  // The owners of each requested entity, keyed by the entity id. An entity
+  // with no owner is not in the map.
+  map<string, EntityOwners> entities = 1;
+}
+
+// EntityOwners is the owners of one asset.
+message EntityOwners {
+  // Sorted by the position of the kind (no kind last), then by the name of the
+  // owner or of the maintainer.
+  repeated ResolvedOwner owners = 1;
+}

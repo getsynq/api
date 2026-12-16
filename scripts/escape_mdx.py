@@ -3,7 +3,8 @@
 
 MDX parses {…} as JavaScript expressions and <…> as JSX/HTML tags.
 Proto field comments may contain syntax like ConfigsFilter{ids: [...]} or
-comparisons like <= that cause MDX parse errors.
+comparisons like <= that cause MDX parse errors. Markdown links, HTML entities and
+the <br/> that joins paragraphs inside a table cell are kept as they are.
 
 Usage:
     python3 escape_mdx.py <file>  # in-place
@@ -18,14 +19,15 @@ _FENCE = re.compile(r'^[ ]{0,3}(`{3,}|~{3,})')
 _MD_LINK = re.compile(r'!?\[[^\]]*\]\([^)]*\)')
 # Match HTML entities like &lt; &gt; &amp; to avoid double-escaping
 _HTML_ENTITY = re.compile(r'&[a-zA-Z]+;|&#\d+;|&#x[0-9a-fA-F]+;')
+# Markdown links, HTML entities, and the <br/> the template joins paragraphs of a table cell with
+_PRESERVE = re.compile(f'{_MD_LINK.pattern}|{_HTML_ENTITY.pattern}|<br/>')
 
 
 def _escape_segment(text: str) -> str:
-    """Escape { } < > in a plain text segment (not inside code spans or markdown links)."""
-    # Split out markdown links and HTML entities to preserve them
+    """Escape { } < > in a plain text segment, keeping markdown links, HTML entities and <br/> as they are."""
     parts = []
     last = 0
-    for m in re.finditer(r'(!?\[[^\]]*\]\([^)]*\))|(&[a-zA-Z]+;|&#\d+;|&#x[0-9a-fA-F]+;)', text):
+    for m in _PRESERVE.finditer(text):
         if m.start() > last:
             parts.append(('text', text[last:m.start()]))
         parts.append(('preserve', m.group()))

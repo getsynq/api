@@ -19572,6 +19572,12 @@ components:
                          true, the entity is not certified, but the mark stays until a person
                          certifies the entity again or removes the mark. Always false for an entity
                          with no semantic model.
+                syncOrigin:
+                    description: |-
+                        The external system that the certification is synced from. Absent when a
+                         person certified the entity in Coalesce Quality.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
             title: Certification
             additionalProperties: false
             description: |-
@@ -19600,6 +19606,13 @@ components:
                     type: string
                     maxLength: 2000
                     description: Why the person certifies the entities. It is kept with the mark and in the history.
+                syncOrigin:
+                    description: |-
+                        The external system that the certification is synced from. Set it only
+                         when a sync certifies the entities. A certification without it is set by a
+                         person, and it clears the origin that is stored.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
             title: CertifyEntitiesRequest
             required:
                 - actor
@@ -19637,6 +19650,13 @@ components:
                     type: string
                     maxLength: 2000
                     description: Why the person deprecates the entities, for example the entity to use instead. It is kept with the mark and in the history.
+                syncOrigin:
+                    description: |-
+                        The external system that the deprecation is synced from. Set it only when
+                         a sync deprecates the entities. A deprecation without it is set by a
+                         person, and it clears the origin that is stored.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
             title: DeprecateEntitiesRequest
             required:
                 - actor
@@ -20009,6 +20029,12 @@ components:
                     description: |-
                         Why the person deprecated the entity, for example the entity to use
                          instead. Empty when the person gave no reason.
+                syncOrigin:
+                    description: |-
+                        The external system that the deprecation is synced from. Absent when a
+                         person deprecated the entity in Coalesce Quality.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
             title: MarkedDeprecation
             additionalProperties: false
             description: MarkedDeprecation is a deprecated mark that a person set on one entity.
@@ -20022,6 +20048,12 @@ components:
                 kind:
                     description: The kind of the mark.
                     $ref: '#/components/schemas/synq.entities.marks.v1alpha.MarkKind'
+                syncOrigin:
+                    description: |-
+                        The external system that the mark is synced from. Absent when a person
+                         set the mark in Coalesce Quality.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
             title: MarkedEntity
             additionalProperties: false
             description: |-
@@ -20067,6 +20099,14 @@ components:
                         The person who makes the change. The mark, the history and every read name
                          this person.
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                syncOrigin:
+                    description: |-
+                        Remove only the marks that this origin set: the marks whose stored origin
+                         has the same `system` and `external_id`. Every other mark stays. A sync
+                         sets it, so that it never removes a mark that a person set. Without it,
+                         every mark of the entities is removed.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
             title: RemoveCertificationsRequest
             required:
                 - actor
@@ -20100,6 +20140,14 @@ components:
                         The person who makes the change. The mark, the history and every read name
                          this person.
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                syncOrigin:
+                    description: |-
+                        Remove only the marks that this origin set: the marks whose stored origin
+                         has the same `system` and `external_id`. Every other mark stays. A sync
+                         sets it, so that it never removes a mark that a person set. Without it,
+                         every mark of the entities is removed.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
             title: RemoveDeprecationsRequest
             required:
                 - actor
@@ -36406,6 +36454,60 @@ components:
                 How alerts fire for the assets an ownership covers. Deliberately mirrors the
                  settings on the public alerts API (`synq.alerts.v2`) so alerting behaviour
                  reads the same across Coalesce Quality.
+        synq.owners.v1.AssignmentOwnerSource:
+            type: object
+            properties:
+                ownershipId:
+                    type: string
+                    description: The id of the ownership.
+                routesAlerts:
+                    type: boolean
+                    description: |-
+                        True if the ownership routes alerts: it has alert settings that are not
+                         disabled.
+            title: AssignmentOwnerSource
+            additionalProperties: false
+            description: AssignmentOwnerSource is an ownership that names one asset.
+        synq.owners.v1.BatchGetEntityOwnersRequest:
+            type: object
+            properties:
+                entityIds:
+                    type: array
+                    items:
+                        type: string
+                        maxLength: 2048
+                        minLength: 1
+                        maxItems: 1000
+                        minItems: 1
+                        uniqueItems: true
+                    maxItems: 1000
+                    minItems: 1
+                    uniqueItems: true
+                    description: The entity ids of the assets (1-1000, unique).
+            title: BatchGetEntityOwnersRequest
+            additionalProperties: false
+        synq.owners.v1.BatchGetEntityOwnersResponse:
+            type: object
+            properties:
+                entities:
+                    type: object
+                    additionalProperties:
+                        title: value
+                        $ref: '#/components/schemas/synq.owners.v1.EntityOwners'
+                    description: |-
+                        The owners of each requested entity, keyed by the entity id. An entity
+                         with no owner is not in the map.
+            title: BatchGetEntityOwnersResponse
+            additionalProperties: false
+        synq.owners.v1.BatchGetEntityOwnersResponse.EntitiesEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    $ref: '#/components/schemas/synq.owners.v1.EntityOwners'
+            title: EntitiesEntry
+            additionalProperties: false
         synq.owners.v1.BatchGetOwnersRequest:
             type: object
             properties:
@@ -36546,6 +36648,41 @@ components:
                 A wrapper giving the contact set explicit presence on write, so a partial
                  update can distinguish "replace the contacts" (present, possibly empty) from
                  "leave contacts unchanged" (absent).
+        synq.owners.v1.DataproductOwnerSource:
+            type: object
+            properties:
+                ownershipId:
+                    type: string
+                    description: The id of the ownership.
+                dataproductId:
+                    type: string
+                    description: The id of the data product.
+                routesAlerts:
+                    type: boolean
+                    description: True if the ownership routes alerts.
+            title: DataproductOwnerSource
+            additionalProperties: false
+            description: DataproductOwnerSource is an ownership of a data product that contains the asset.
+        synq.owners.v1.DeleteOwnerKindRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                    description: The id of the kind to delete.
+                etag:
+                    type: string
+                    description: Optional optimistic-concurrency guard.
+                    nullable: true
+                actor:
+                    description: Who is performing this write. Optional.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: DeleteOwnerKindRequest
+            additionalProperties: false
+        synq.owners.v1.DeleteOwnerKindResponse:
+            type: object
+            title: DeleteOwnerKindResponse
+            additionalProperties: false
         synq.owners.v1.DeleteOwnerRequest:
             type: object
             properties:
@@ -36621,6 +36758,37 @@ components:
             title: EmailContact
             additionalProperties: false
             description: Deliver notifications by email to a fixed list of recipients.
+        synq.owners.v1.EntityOwners:
+            type: object
+            properties:
+                owners:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.owners.v1.ResolvedOwner'
+                    description: |-
+                        Sorted by the position of the kind (no kind last), then by the name of the
+                         owner or of the maintainer.
+            title: EntityOwners
+            additionalProperties: false
+            description: EntityOwners is the owners of one asset.
+        synq.owners.v1.ListOwnerKindsRequest:
+            type: object
+            properties:
+                includeDeleted:
+                    type: boolean
+                    description: Include deleted kinds.
+            title: ListOwnerKindsRequest
+            additionalProperties: false
+        synq.owners.v1.ListOwnerKindsResponse:
+            type: object
+            properties:
+                kinds:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.owners.v1.OwnerKind'
+                    description: The kinds, in the order of `position`, then of `name`.
+            title: ListOwnerKindsResponse
+            additionalProperties: false
         synq.owners.v1.ListOwnersRequest:
             type: object
             properties:
@@ -36681,6 +36849,46 @@ components:
                     $ref: '#/components/schemas/synq.v1.PageInfo'
             title: ListOwnershipsResponse
             additionalProperties: false
+        synq.owners.v1.MaintainerKind:
+            type: string
+            title: MaintainerKind
+            enum:
+                - MAINTAINER_KIND_UNSPECIFIED
+                - MAINTAINER_KIND_TECHNICAL_OWNER
+                - MAINTAINER_KIND_BUSINESS_OWNER
+                - MAINTAINER_KIND_DATA_STEWARD
+                - MAINTAINER_KIND_EDITOR
+            description: MaintainerKind is what a source declares a user to be for an asset.
+        synq.owners.v1.MaintainerOwnerSource:
+            type: object
+            properties:
+                platformUserId:
+                    type: string
+                    description: |-
+                        The id of the user on its platform, for example
+                         `platform_user:<root>::<login>`.
+                name:
+                    type: string
+                    description: The login as the platform shows it.
+                displayName:
+                    type: string
+                    description: The name of the person, if the platform has one.
+                email:
+                    type: string
+                    description: The email of the user, if the platform has one.
+                maintainerKind:
+                    description: What the source declares the user to be for the asset.
+                    $ref: '#/components/schemas/synq.owners.v1.MaintainerKind'
+                integrationIds:
+                    type: array
+                    items:
+                        type: string
+                    description: The integrations that declare the user, sorted.
+            title: MaintainerOwnerSource
+            additionalProperties: false
+            description: |-
+                MaintainerOwnerSource is a user that a source declares on the asset or on an
+                 entity of its identity group.
         synq.owners.v1.MsTeamsContact:
             type: object
             properties:
@@ -36795,6 +37003,16 @@ components:
                         Where the config that wrote this owner is, and the time of that write.
                          Unset if the last write that set the namespace sent no origin.
                     $ref: '#/components/schemas/synq.v1.ConfigOrigin'
+                description:
+                    type: string
+                    description: |-
+                        A short text about the owner, for example what the team does. Shown on the
+                         owner page. Empty if not set.
+                color:
+                    type: string
+                    description: |-
+                        The colour of the owner in the app, as `#RRGGBB`. Lineage can colour the
+                         assets of the owner with it. Empty if not set.
             title: Owner
             additionalProperties: false
             description: |-
@@ -36802,7 +37020,8 @@ components:
                  be assigned to, together with the notification channels alerts about those
                  assets are delivered to. Assets are attached to an owner through Ownerships
                  (see OwnershipsService), so an owner on its own routes nothing until at least
-                 one ownership assigns it some assets.
+                 one ownership assigns it some assets. A person in an owner is a user contact
+                 of the owner. One user can be a contact of many owners.
         synq.owners.v1.Owner.Source:
             type: string
             title: Source
@@ -36812,6 +37031,60 @@ components:
             description: |-
                 Where the owner is managed. Owners from an external source (e.g. Atlan) are
                  read-only.
+        synq.owners.v1.OwnerKind:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: |-
+                        Opaque id of the kind (a UUID). The server gives each default kind a
+                         stable id.
+                name:
+                    type: string
+                    description: |-
+                        The name of the kind, for example "Business owner". The names of the live
+                         kinds of a workspace are unique, ignoring case.
+                color:
+                    type: string
+                    description: The colour of the kind in the app, as `#RRGGBB`. Empty if not set.
+                position:
+                    type: integer
+                    format: int32
+                    description: The place of the kind in the list. The app shows the kinds in this order.
+                maintainerKind:
+                    description: |-
+                        The maintainer kind that this kind shows. A maintainer of this maintainer
+                         kind shows as an owner of this kind. In a workspace, only one live kind can
+                         have a given maintainer kind.
+                    $ref: '#/components/schemas/synq.owners.v1.MaintainerKind'
+                etag:
+                    type: string
+                    description: 'Entity tag for optimistic concurrency. Form: `W/"<id>-<version>"`. Opaque.'
+                createdBy:
+                    description: Who created the kind. Output-only.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                updatedBy:
+                    description: Who last edited the kind. Output-only.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                createdAt:
+                    description: When the kind was created. Output-only.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+                deletedAt:
+                    description: When the kind was deleted, if it was. Output-only.
+                    nullable: true
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
+            title: OwnerKind
+            additionalProperties: false
+            description: |-
+                An owner kind is what an owner is for an asset, for example "Business owner"
+                 or "Technical owner". Each workspace has its own list of kinds. An ownership
+                 has one kind or no kind. A kind gives no permission.
+
+                 The first read or write of the kinds of a workspace creates four default
+                 kinds, one for each maintainer kind. A maintainer that a source declares
+                 shows under the default kind of its maintainer kind. A caller that can edit
+                 owners can rename, recolour or delete a default kind, as any other kind. A
+                 deleted default kind does not come back.
         synq.owners.v1.Ownership:
             type: object
             properties:
@@ -36859,6 +37132,13 @@ components:
                          write of the ownership. Read it here to check the namespace without the
                          scope to read owners. Unset when the owner has no namespace. Output-only.
                     nullable: true
+                kindId:
+                    type: string
+                    description: |-
+                        The id of the owner kind (`OwnerKind.id`) of this ownership. Empty if the
+                         ownership has no kind. The kind is a property of the ownership, so one
+                         owner can be the business owner of one asset and the technical owner of
+                         another asset. A kind gives no permission.
             title: Ownership
             additionalProperties: false
             description: |-
@@ -36927,6 +37207,22 @@ components:
                   required:
                     - dataproductId
                 - properties:
+                    entityId:
+                        type: string
+                        title: entity_id
+                        maxLength: 2048
+                        minLength: 1
+                        description: |-
+                            One asset, by its entity id. This is an assignment on one asset. The
+                             ownership also covers the other entities of the identity group of the
+                             asset, as a query does. The asset page of the app writes this selection.
+                             It does not change an ownership query that matches the same asset. An
+                             owner can have only one ownership on one asset: a second one fails with
+                             ALREADY_EXISTS.
+                  title: entity_id
+                  required:
+                    - entityId
+                - properties:
                     query:
                         title: query
                         description: |-
@@ -36941,6 +37237,79 @@ components:
                     - query
             additionalProperties: false
             description: The set of assets an ownership covers.
+        synq.owners.v1.QueryOwnerSource:
+            type: object
+            properties:
+                ownershipId:
+                    type: string
+                    description: The id of the ownership.
+                name:
+                    type: string
+                    description: The name of the ownership query.
+                routesAlerts:
+                    type: boolean
+                    description: True if the ownership routes alerts.
+            title: QueryOwnerSource
+            additionalProperties: false
+            description: QueryOwnerSource is an ownership whose query matches the asset.
+        synq.owners.v1.ResolvedOwner:
+            type: object
+            allOf:
+                - oneOf:
+                    - properties:
+                        owner:
+                            title: owner
+                            description: An owner record.
+                            $ref: '#/components/schemas/synq.owners.v1.Owner'
+                      title: owner
+                      required:
+                        - owner
+                - oneOf:
+                    - properties:
+                        assignment:
+                            title: assignment
+                            description: An ownership that names this asset (`OwnershipSelection.entity_id`).
+                            $ref: '#/components/schemas/synq.owners.v1.AssignmentOwnerSource'
+                      title: assignment
+                      required:
+                        - assignment
+                    - properties:
+                        dataproduct:
+                            title: dataproduct
+                            description: An ownership of a data product that contains this asset.
+                            $ref: '#/components/schemas/synq.owners.v1.DataproductOwnerSource'
+                      title: dataproduct
+                      required:
+                        - dataproduct
+                    - properties:
+                        maintainer:
+                            title: maintainer
+                            description: A user that a source declares as a maintainer of this asset.
+                            $ref: '#/components/schemas/synq.owners.v1.MaintainerOwnerSource'
+                      title: maintainer
+                      required:
+                        - maintainer
+                    - properties:
+                        query:
+                            title: query
+                            description: An ownership whose query matches this asset.
+                            $ref: '#/components/schemas/synq.owners.v1.QueryOwnerSource'
+                      title: query
+                      required:
+                        - query
+            properties:
+                kind:
+                    description: |-
+                        The kind of the owner for this asset. Unset if the ownership has no kind.
+                         Unset for a maintainer if no live kind shows its maintainer kind.
+                    $ref: '#/components/schemas/synq.owners.v1.OwnerKind'
+            title: ResolvedOwner
+            additionalProperties: false
+            description: |-
+                ResolvedOwner is one owner of an asset, with its kind and the reason why it
+                 is an owner. The server works it out at read time from the ownerships and
+                 the maintainers of the asset. It is not stored: to add or remove an owner of
+                 an asset, write an ownership.
         synq.owners.v1.SlackChannelContact:
             type: object
             properties:
@@ -37024,6 +37393,52 @@ components:
             title: SlackUserMention
             additionalProperties: false
             description: An @-mention of an individual Slack user.
+        synq.owners.v1.UpsertOwnerKindRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                    description: Opaque id of the kind (a UUID). The same id updates the same kind.
+                name:
+                    type: string
+                    maxLength: 100
+                    minLength: 1
+                    description: The name. Required when creating.
+                    nullable: true
+                color:
+                    type: string
+                    pattern: ^(#[0-9a-fA-F]{6})?$
+                    description: The colour, as `#RRGGBB`. Pass an empty string to clear it.
+                    nullable: true
+                position:
+                    type: integer
+                    format: int32
+                    description: The place in the list. If omitted on create, the kind goes last.
+                    nullable: true
+                maintainerKind:
+                    description: |-
+                        The maintainer kind that this kind shows. Pass MAINTAINER_KIND_UNSPECIFIED
+                         to clear it.
+                    nullable: true
+                    $ref: '#/components/schemas/synq.owners.v1.MaintainerKind'
+                etag:
+                    type: string
+                    description: Optional optimistic-concurrency guard.
+                    nullable: true
+                actor:
+                    description: Who is performing this write. Optional.
+                    $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+            title: UpsertOwnerKindRequest
+            additionalProperties: false
+        synq.owners.v1.UpsertOwnerKindResponse:
+            type: object
+            properties:
+                kind:
+                    description: The stored kind after the write.
+                    $ref: '#/components/schemas/synq.owners.v1.OwnerKind'
+            title: UpsertOwnerKindResponse
+            additionalProperties: false
         synq.owners.v1.UpsertOwnerRequest:
             type: object
             properties:
@@ -37103,6 +37518,20 @@ components:
                     description: |-
                         If true, the server does all checks of the write and writes nothing. The
                          response is the same as for a write, or the same error.
+                description:
+                    type: string
+                    maxLength: 2000
+                    description: |-
+                        A short text about the owner. Omit to keep the stored text. Pass an empty
+                         string to clear it.
+                    nullable: true
+                color:
+                    type: string
+                    pattern: ^(#[0-9a-fA-F]{6})?$
+                    description: |-
+                        The colour of the owner, as `#RRGGBB`. Omit to keep the stored colour. Pass
+                         an empty string to clear it.
+                    nullable: true
             title: UpsertOwnerRequest
             additionalProperties: false
         synq.owners.v1.UpsertOwnerResponse:
@@ -37132,7 +37561,10 @@ components:
                     description: Which assets this ownership covers.
                     $ref: '#/components/schemas/synq.owners.v1.OwnershipSelection'
                 alert:
-                    description: How alerts fire for the covered assets. Optional.
+                    description: |-
+                        How alerts fire for the covered assets. Optional. The write replaces the
+                         stored alert, so an omitted alert removes it. To keep the stored alert,
+                         send it again.
                     $ref: '#/components/schemas/synq.owners.v1.AlertConfig'
                 etag:
                     type: string
@@ -37161,6 +37593,18 @@ components:
                     description: |-
                         If true, the server does all checks of the write and writes nothing. The
                          response is the same as for a write, or the same error.
+                kindId:
+                    type: string
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$
+                    description: |-
+                        The id of the owner kind. Omit to keep the stored kind. A new ownership
+                         with no kind_id has no kind. Pass an empty string to remove the kind. A
+                         set id must name a live kind of the workspace. This is the only field
+                         that keeps its stored value when omitted. To change only the kind, also
+                         send the stored selection and alert.
+                         The pattern accepts a UUID or the empty string: `string.uuid` refuses the
+                         empty string of a set optional field.
+                    nullable: true
             title: UpsertOwnershipRequest
             required:
                 - selection
@@ -66635,6 +67079,110 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.owners.v1.DeleteOwnerResponse'
+    /api/owners/v1/entity-owners/batch-get:
+        post:
+            tags:
+                - synq.owners.v1.OwnersService
+            summary: BatchGetEntityOwners
+            description: |-
+                Get all owners of each asset: the owner, its kind and why it is an owner.
+                 An owner comes from one of these sources:
+
+                 - an ownership that names the asset;
+                 - an ownership query that matches the asset;
+                 - an ownership of a data product that contains the asset;
+                 - a maintainer that a source declares.
+
+                 Maintainers are in the response only if the caller has
+                 `SCOPE_PLATFORM_USERS_READ`.
+
+                 An ownership that names the asset shows immediately for that asset. For
+                 the other entities of the identity group of the asset, and for an
+                 ownership query or a data product, the owner shows after the next refresh
+                 of the membership index.
+            operationId: synq.owners.v1.OwnersService.BatchGetEntityOwners
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.owners.v1.BatchGetEntityOwnersRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.owners.v1.BatchGetEntityOwnersResponse'
+    /api/owners/v1/kinds:
+        get:
+            tags:
+                - synq.owners.v1.OwnersService
+            summary: ListOwnerKinds
+            description: |-
+                List the owner kinds of the workspace, in the order of `position`. The
+                 first read in a workspace creates the four default kinds.
+            operationId: synq.owners.v1.OwnersService.ListOwnerKinds
+            parameters:
+                - name: includeDeleted
+                  in: query
+                  description: Include deleted kinds.
+                  schema:
+                    type: boolean
+                    title: include_deleted
+                    description: Include deleted kinds.
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.owners.v1.ListOwnerKindsResponse'
+        post:
+            tags:
+                - synq.owners.v1.OwnersService
+            summary: UpsertOwnerKind
+            description: |-
+                Create or update an owner kind. The caller gives the id (a UUID). The
+                 write changes the fields that it sets. An omitted field keeps its stored
+                 value. A write with the id of a deleted kind restores the kind.
+            operationId: synq.owners.v1.OwnersService.UpsertOwnerKind
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.owners.v1.UpsertOwnerKindRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.owners.v1.UpsertOwnerKindResponse'
+    /api/owners/v1/kinds/delete:
+        post:
+            tags:
+                - synq.owners.v1.OwnersService
+            summary: DeleteOwnerKind
+            description: |-
+                Delete an owner kind. The same transaction removes the kind from its
+                 ownerships. The ownerships keep their owner and their assets. A delete of
+                 an unknown or deleted kind succeeds.
+            operationId: synq.owners.v1.OwnersService.DeleteOwnerKind
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.owners.v1.DeleteOwnerKindRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.owners.v1.DeleteOwnerKindResponse'
     /api/owners/v1/ownerships/batch-get:
         post:
             tags:
@@ -66776,7 +67324,10 @@ paths:
                                     description: Which assets this ownership covers.
                                     $ref: '#/components/schemas/synq.owners.v1.OwnershipSelection'
                                 alert:
-                                    description: How alerts fire for the covered assets. Optional.
+                                    description: |-
+                                        How alerts fire for the covered assets. Optional. The write replaces the
+                                         stored alert, so an omitted alert removes it. To keep the stored alert,
+                                         send it again.
                                     $ref: '#/components/schemas/synq.owners.v1.AlertConfig'
                                 etag:
                                     type: string
@@ -66808,6 +67359,19 @@ paths:
                                     description: |-
                                         If true, the server does all checks of the write and writes nothing. The
                                          response is the same as for a write, or the same error.
+                                kindId:
+                                    type: string
+                                    title: kind_id
+                                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$
+                                    description: |-
+                                        The id of the owner kind. Omit to keep the stored kind. A new ownership
+                                         with no kind_id has no kind. Pass an empty string to remove the kind. A
+                                         set id must name a live kind of the workspace. This is the only field
+                                         that keeps its stored value when omitted. To change only the kind, also
+                                         send the stored selection and alert.
+                                         The pattern accepts a UUID or the empty string: `string.uuid` refuses the
+                                         empty string of a set optional field.
+                                    nullable: true
                             title: UpsertOwnershipRequest
                             required:
                                 - selection
@@ -70097,6 +70661,11 @@ tags:
          whole with PERMISSION_DENIED.
 
          Coalesce Quality keeps a history entry for each set and each removal.
+
+         A mark that a sync sets from an external system carries its `sync_origin`.
+         A set without it is a set by a person, and it clears the origin. A sync
+         sends its `sync_origin` on a removal too, so that it removes only its own
+         marks.
 
          This API is in alpha: its shape may change without notice.
     - name: synq.entities.orchestration.v1.OrchestrationService

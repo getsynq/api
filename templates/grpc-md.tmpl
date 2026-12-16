@@ -37,7 +37,7 @@ title: "API"
 | Field | Type | Description |
 | ----- | ---- | ----------- |
 {{range .Fields -}}
-	| {{if .IsOneof}}[**oneof**](https://developers.google.com/protocol-buffers/docs/proto3#oneof) {{.OneofDecl}}.{{end}}{{.Name}} | [{{if .IsMap}}map {{else}}{{.Label}} {{end}}{{.Type}}](#{{.Type | lower | replace "." ""}}) | {{if .Description}}{{nobr .Description}}{{if .DefaultValue}} Default: {{.DefaultValue}}{{end}}{{else}}none{{end}} |
+	| {{if .IsOneof}}[**oneof**](https://developers.google.com/protocol-buffers/docs/proto3#oneof) {{.OneofDecl}}.{{end}}{{.Name}} | [{{if .IsMap}}map {{else}}{{.Label}} {{end}}{{.Type}}](#{{.Type | lower | replace "." ""}}) | {{if .Description}}{{nobr .Description | replace "\n\n" "<br/><br/>"}}{{if .DefaultValue}} Default: {{.DefaultValue}}{{end}}{{else}}none{{end}} |
 {{end}} 
 {{end}} 
 
@@ -59,7 +59,7 @@ title: "API"
 | Name | Number | Description |
 | ---- | ------ | ----------- |
 {{range .Values -}}
-	| {{.Name}} | {{.Number}} | {{if .Description}}{{nobr .Description}}{{else}}none{{end}} |
+	| {{.Name}} | {{.Number}} | {{if .Description}}{{nobr .Description | replace "\n\n" "<br/><br/>"}}{{else}}none{{end}} |
 {{end}}
 
 {{end}}

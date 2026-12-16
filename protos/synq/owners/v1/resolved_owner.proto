@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package synq.owners.v1;
+
+import "synq/owners/v1/owner.proto";
+import "synq/owners/v1/owner_kind.proto";
+
+option go_package = "github.com/getsynq/api/owners/v1";
+
+// ResolvedOwner is one owner of an asset, with its kind and the reason why it
+// is an owner. The server works it out at read time from the ownerships and
+// the maintainers of the asset. It is not stored: to add or remove an owner of
+// an asset, write an ownership.
+message ResolvedOwner {
+  // Who owns the asset. Unset for a maintainer: a maintainer is a user of a
+  // source, and `source.maintainer` names that user. Later versions can add a
+  // user group or a user with the Owner role on the asset as other holders.
+  oneof holder {
+    // An owner record.
+    Owner owner = 1;
+  }
+
+  // The kind of the owner for this asset. Unset if the ownership has no kind.
+  // Unset for a maintainer if no live kind shows its maintainer kind.
+  OwnerKind kind = 2;
+
+  // Why the owner is an owner of this asset.
+  oneof source {
+    // An ownership that names this asset (`OwnershipSelection.entity_id`).
+    AssignmentOwnerSource assignment = 3;
+    // An ownership whose query matches this asset.
+    QueryOwnerSource query = 4;
+    // An ownership of a data product that contains this asset.
+    DataproductOwnerSource dataproduct = 5;
+    // A user that a source declares as a maintainer of this asset.
+    MaintainerOwnerSource maintainer = 6;
+  }
+}
+
+// AssignmentOwnerSource is an ownership that names one asset.
+message AssignmentOwnerSource {
+  // The id of the ownership.
+  string ownership_id = 1;
+  // True if the ownership routes alerts: it has alert settings that are not
+  // disabled.
+  bool routes_alerts = 2;
+}
+
+// QueryOwnerSource is an ownership whose query matches the asset.
+message QueryOwnerSource {
+  // The id of the ownership.
+  string ownership_id = 1;
+  // The name of the ownership query.
+  string name = 2;
+  // True if the ownership routes alerts.
+  bool routes_alerts = 3;
+}
+
+// DataproductOwnerSource is an ownership of a data product that contains the asset.
+message DataproductOwnerSource {
+  // The id of the ownership.
+  string ownership_id = 1;
+  // The id of the data product.
+  string dataproduct_id = 2;
+  // True if the ownership routes alerts.
+  bool routes_alerts = 3;
+}
+
+// MaintainerOwnerSource is a user that a source declares on the asset or on an
+// entity of its identity group.
+message MaintainerOwnerSource {
+  // The id of the user on its platform, for example
+  // `platform_user:<root>::<login>`.
+  string platform_user_id = 1;
+  // The login as the platform shows it.
+  string name = 2;
+  // The name of the person, if the platform has one.
+  string display_name = 3;
+  // The email of the user, if the platform has one.
+  string email = 4;
+  // What the source declares the user to be for the asset.
+  MaintainerKind maintainer_kind = 5;
+  // The integrations that declare the user, sorted.
+  repeated string integration_ids = 6;
+}

@@ -5,6 +5,7 @@ package synq.entities.marks.v1alpha;
 import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "synq/entities/marks/v1alpha/entity_mark.proto";
+import "synq/entities/v1/sync_origin.proto";
 import "synq/issues/actor/v1/actor.proto";
 import "synq/v1/pagination.proto";
 import "synq/v1/scope_authorization.proto";
@@ -20,6 +21,11 @@ option go_package = "github.com/getsynq/api/entities/marks/v1alpha";
 // whole with PERMISSION_DENIED.
 //
 // Coalesce Quality keeps a history entry for each set and each removal.
+//
+// A mark that a sync sets from an external system carries its `sync_origin`.
+// A set without it is a set by a person, and it clears the origin. A sync
+// sends its `sync_origin` on a removal too, so that it removes only its own
+// marks.
 //
 // This API is in alpha: its shape may change without notice.
 service EntityMarksService {
@@ -229,6 +235,10 @@ message CertifyEntitiesRequest {
   synq.issues.actor.v1.Actor actor = 2 [(buf.validate.field) = {required: true}];
   // Why the person certifies the entities. It is kept with the mark and in the history.
   string reason = 3 [(buf.validate.field).string.max_len = 2000];
+  // The external system that the certification is synced from. Set it only
+  // when a sync certifies the entities. A certification without it is set by a
+  // person, and it clears the origin that is stored.
+  optional synq.entities.v1.SyncOrigin sync_origin = 4;
 }
 
 message CertifyEntitiesResponse {
@@ -251,6 +261,11 @@ message RemoveCertificationsRequest {
   // The person who makes the change. The mark, the history and every read name
   // this person.
   synq.issues.actor.v1.Actor actor = 2 [(buf.validate.field) = {required: true}];
+  // Remove only the marks that this origin set: the marks whose stored origin
+  // has the same `system` and `external_id`. Every other mark stays. A sync
+  // sets it, so that it never removes a mark that a person set. Without it,
+  // every mark of the entities is removed.
+  optional synq.entities.v1.SyncOrigin sync_origin = 3;
 }
 
 message RemoveCertificationsResponse {
@@ -275,6 +290,10 @@ message DeprecateEntitiesRequest {
   synq.issues.actor.v1.Actor actor = 2 [(buf.validate.field) = {required: true}];
   // Why the person deprecates the entities, for example the entity to use instead. It is kept with the mark and in the history.
   string reason = 3 [(buf.validate.field).string.max_len = 2000];
+  // The external system that the deprecation is synced from. Set it only when
+  // a sync deprecates the entities. A deprecation without it is set by a
+  // person, and it clears the origin that is stored.
+  optional synq.entities.v1.SyncOrigin sync_origin = 4;
 }
 
 message DeprecateEntitiesResponse {
@@ -297,6 +316,11 @@ message RemoveDeprecationsRequest {
   // The person who makes the change. The mark, the history and every read name
   // this person.
   synq.issues.actor.v1.Actor actor = 2 [(buf.validate.field) = {required: true}];
+  // Remove only the marks that this origin set: the marks whose stored origin
+  // has the same `system` and `external_id`. Every other mark stays. A sync
+  // sets it, so that it never removes a mark that a person set. Without it,
+  // every mark of the entities is removed.
+  optional synq.entities.v1.SyncOrigin sync_origin = 3;
 }
 
 message RemoveDeprecationsResponse {
@@ -473,4 +497,7 @@ message MarkedEntity {
   string entity_id = 1 [(buf.validate.field).string.max_len = 1024];
   // The kind of the mark.
   MarkKind kind = 2;
+  // The external system that the mark is synced from. Absent when a person
+  // set the mark in Coalesce Quality.
+  optional synq.entities.v1.SyncOrigin sync_origin = 3;
 }

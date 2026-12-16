@@ -5,6 +5,7 @@ package synq.entities.marks.v1alpha;
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "synq/entities/v1/identity_group.proto";
+import "synq/entities/v1/sync_origin.proto";
 import "synq/issues/actor/v1/actor.proto";
 import "synq/queries/v1/query.proto";
 
@@ -44,6 +45,9 @@ message Certification {
   // certifies the entity again or removes the mark. Always false for an entity
   // with no semantic model.
   bool definition_changed = 5;
+  // The external system that the certification is synced from. Absent when a
+  // person certified the entity in Coalesce Quality.
+  optional synq.entities.v1.SyncOrigin sync_origin = 6;
 }
 
 // Deprecation says that an entity is deprecated, and why.
@@ -68,6 +72,9 @@ message MarkedDeprecation {
   // Why the person deprecated the entity, for example the entity to use
   // instead. Empty when the person gave no reason.
   string reason = 4 [(buf.validate.field).string.max_len = 2000];
+  // The external system that the deprecation is synced from. Absent when a
+  // person deprecated the entity in Coalesce Quality.
+  optional synq.entities.v1.SyncOrigin sync_origin = 5;
 }
 
 // QueryDeprecation says that the deprecation query of the workspace selects the

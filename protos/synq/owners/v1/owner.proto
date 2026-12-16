@@ -13,7 +13,8 @@ option go_package = "github.com/getsynq/api/owners/v1";
 // be assigned to, together with the notification channels alerts about those
 // assets are delivered to. Assets are attached to an owner through Ownerships
 // (see OwnershipsService), so an owner on its own routes nothing until at least
-// one ownership assigns it some assets.
+// one ownership assigns it some assets. A person in an owner is a user contact
+// of the owner. One user can be a contact of many owners.
 message Owner {
   // Opaque id of the owner (a UUID) supplied by the caller on create, which
   // makes UpsertOwner idempotent. This is the id used to address the owner on
@@ -72,4 +73,12 @@ message Owner {
   // Where the config that wrote this owner is, and the time of that write.
   // Unset if the last write that set the namespace sent no origin.
   synq.v1.ConfigOrigin config_origin = 12;
+
+  // A short text about the owner, for example what the team does. Shown on the
+  // owner page. Empty if not set.
+  string description = 13;
+
+  // The colour of the owner in the app, as `#RRGGBB`. Lineage can colour the
+  // assets of the owner with it. Empty if not set.
+  string color = 14;
 }

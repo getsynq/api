@@ -54,6 +54,12 @@ message Ownership {
   // write of the ownership. Read it here to check the namespace without the
   // scope to read owners. Unset when the owner has no namespace. Output-only.
   optional string owner_config_namespace = 10;
+
+  // The id of the owner kind (`OwnerKind.id`) of this ownership. Empty if the
+  // ownership has no kind. The kind is a property of the ownership, so one
+  // owner can be the business owner of one asset and the technical owner of
+  // another asset. A kind gives no permission.
+  string kind_id = 11;
 }
 
 // The set of assets an ownership covers.
@@ -76,6 +82,17 @@ message OwnershipSelection {
     // server-side, so a product's `entity_id` from lineage can be assigned
     // directly. The data product must exist in the workspace at write time.
     string dataproduct_id = 2 [(buf.validate.field).string.pattern = "^(dataproduct-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
+
+    // One asset, by its entity id. This is an assignment on one asset. The
+    // ownership also covers the other entities of the identity group of the
+    // asset, as a query does. The asset page of the app writes this selection.
+    // It does not change an ownership query that matches the same asset. An
+    // owner can have only one ownership on one asset: a second one fails with
+    // ALREADY_EXISTS.
+    string entity_id = 3 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 2048
+    }];
   }
 }
 
