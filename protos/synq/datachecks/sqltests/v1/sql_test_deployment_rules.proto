@@ -23,6 +23,7 @@ message RuleTest {
   };
 
   // Field 24 is reserved for a future raw-SQL test kind templated with a {{table}} placeholder.
+  // A raw-SQL rule kind there must also require SCOPE_MONITORS_CUSTOM_SQL_EDIT.
   reserved 24;
 
   // Human friendly name for this test. Required (non-empty) for business_rule_test

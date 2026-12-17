@@ -114,6 +114,7 @@ service SqlTestsDeploymentRulesService {
     option (synq.v1.scope_authorization) = {
       scopes: [
         SCOPE_DATACHECKS_SQLTESTS_READ,
+        SCOPE_DEPLOYMENT_RULES_EDIT,
         SCOPE_MCP_READ
       ]
     };
@@ -126,6 +127,7 @@ service SqlTestsDeploymentRulesService {
     option (synq.v1.scope_authorization) = {
       scopes: [
         SCOPE_DATACHECKS_SQLTESTS_READ,
+        SCOPE_DEPLOYMENT_RULES_EDIT,
         SCOPE_MCP_READ
       ]
     };
@@ -137,6 +139,7 @@ service SqlTestsDeploymentRulesService {
     option (synq.v1.scope_authorization) = {
       scopes: [
         SCOPE_DATACHECKS_SQLTESTS_READ,
+        SCOPE_DEPLOYMENT_RULES_EDIT,
         SCOPE_SRE_AGENT,
         SCOPE_MCP_READ
       ]
@@ -149,6 +152,7 @@ service SqlTestsDeploymentRulesService {
     option (synq.v1.scope_authorization) = {
       scopes: [
         SCOPE_DATACHECKS_SQLTESTS_READ,
+        SCOPE_DEPLOYMENT_RULES_EDIT,
         SCOPE_SRE_AGENT,
         SCOPE_MCP_READ
       ]
@@ -166,6 +170,7 @@ service SqlTestsDeploymentRulesService {
     option (synq.v1.scope_authorization) = {
       scopes: [
         SCOPE_DATACHECKS_SQLTESTS_EDIT,
+        SCOPE_DEPLOYMENT_RULES_EDIT,
         SCOPE_MCP_WRITE
       ]
     };
@@ -178,7 +183,10 @@ service SqlTestsDeploymentRulesService {
   rpc BatchDeploySqlTestDeploymentRules(BatchDeploySqlTestDeploymentRulesRequest) returns (BatchDeploySqlTestDeploymentRulesResponse) {
     option idempotency_level = IDEMPOTENT;
     option (synq.v1.scope_authorization) = {
-      scopes: [SCOPE_DATACHECKS_SQLTESTS_EDIT]
+      scopes: [
+        SCOPE_DATACHECKS_SQLTESTS_EDIT,
+        SCOPE_DEPLOYMENT_RULES_EDIT
+      ]
     };
     option (google.api.http) = {
       post: "/api/datachecks/sql-test-deployment-rules/v1/batch/deployed"
@@ -191,6 +199,7 @@ service SqlTestsDeploymentRulesService {
     option (synq.v1.scope_authorization) = {
       scopes: [
         SCOPE_DATACHECKS_SQLTESTS_EDIT,
+        SCOPE_DEPLOYMENT_RULES_EDIT,
         SCOPE_MCP_WRITE
       ]
     };
@@ -200,7 +209,10 @@ service SqlTestsDeploymentRulesService {
   rpc BatchDeleteSqlTestDeploymentRules(BatchDeleteSqlTestDeploymentRulesRequest) returns (BatchDeleteSqlTestDeploymentRulesResponse) {
     option idempotency_level = IDEMPOTENT;
     option (synq.v1.scope_authorization) = {
-      scopes: [SCOPE_DATACHECKS_SQLTESTS_EDIT]
+      scopes: [
+        SCOPE_DATACHECKS_SQLTESTS_EDIT,
+        SCOPE_DEPLOYMENT_RULES_EDIT
+      ]
     };
     option (google.api.http) = {delete: "/api/datachecks/sql-test-deployment-rules/v1/batch"};
   }

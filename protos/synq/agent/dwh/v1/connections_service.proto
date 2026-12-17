@@ -25,6 +25,7 @@ service ConnectionsService {
         SCOPE_MCP_READ,
         SCOPE_SRE_AGENT,
         SCOPE_EXTENSIONS_MANAGE,
+        SCOPE_DWH_CONNECTIONS_READ,
         SCOPE_ENTITY_READ
       ]
     };
@@ -42,6 +43,7 @@ service ConnectionsService {
         SCOPE_MCP_READ,
         SCOPE_SRE_AGENT,
         SCOPE_EXTENSIONS_MANAGE,
+        SCOPE_DWH_CONNECTIONS_READ,
         SCOPE_ENTITY_READ
       ]
     };

@@ -19,6 +19,9 @@ enum UserRole {
   USER_ROLE_ANALYST = 3;
   // Business User.
   USER_ROLE_BUSINESS_USER = 4;
+  // Member: reserved for a member who gets access only through grants on domains, data products, asset groups or
+  // single assets. The API does not accept it yet.
+  USER_ROLE_MEMBER = 5;
 }
 
 // UserStatus is how far a member is in joining the workspace.

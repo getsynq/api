@@ -7,7 +7,7 @@ Every Coalesce Quality API client and API token has a set of scopes. A scope all
 
 Select the smallest set of scopes that covers the methods your integration calls. You select the scopes when you create a client or token in the API settings ([EU](https://app.synq.io/settings/api) · [US](https://app.us.synq.io/settings/api) · [AU](https://app.au.synq.io/settings/api)). The settings list the scopes in the same order as this page.
 
-API clients and API tokens can have 69 scopes. Internal scopes for managed integrations are not on this page.
+API clients and API tokens can have 71 scopes. Internal scopes for managed integrations are not on this page.
 
 ## Edit Issues
 
@@ -1341,14 +1341,54 @@ Write, change and delete the descriptions that people write for entities and the
 | `DeleteUserDescription`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions/delete` | Delete the description `id`. |
 | `UpsertUserDescription`<br/>_synq.entities.descriptions.v1alpha.DescriptionsService_<br/>`POST /api/entities/descriptions/v1alpha/user-descriptions` | Write the description `id` of an entity or of one of its columns. |
 
+## Edit Deployment Rules
+
+`SCOPE_DEPLOYMENT_RULES_EDIT`
+
+Create, update, deploy and delete the rules that deploy automatic monitors and SQL tests.
+
+| Method | Description |
+| ------ | ----------- |
+| `BatchDeleteSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`DELETE /api/datachecks/sql-test-deployment-rules/v1/batch` |  |
+| `BatchDeploySqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/batch/deployed` |  |
+| `BatchGetSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/by-id` |  |
+| `DeleteSqlTestDeploymentRule`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`DELETE /api/datachecks/sql-test-deployment-rules/v1/{id}` |  |
+| `DeploySqlTestDeploymentRule`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/deployed` | Deploy (create or update) a SqlTestDeploymentRule and immediately sync tests onto its current match set. |
+| `GetSqlTestDeployDeleteOverview`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1/{id}/deleted` | Preview the effect of deleting a rule, without deleting it. |
+| `GetSqlTestDeployOverview`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1/overview` | Preview the effect of deploying a rule (which have not yet been saved), without deploying it. |
+| `ListSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1` |  |
+| `BatchDeleteDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`DELETE /api/monitors/automated/v1/deployment-rules/batch` |  |
+| `BatchDeployDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/batch/deployed` |  |
+| `BatchGetDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules/batch` |  |
+| `BatchUpdateDeploymentRuleTitle`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`PATCH /api/monitors/automated/v1/deployment-rules` |  |
+| `BatchUpsertDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/batch` |  |
+| `DeleteDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`DELETE /api/monitors/automated/v1/deployment-rule/{id}` |  |
+| `DeployDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/deployed` |  |
+| `GetDeployDeleteOverview`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rule/{id}/deleted` |  |
+| `GetDeployOverview`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rule` |  |
+| `ListDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules` |  |
+| `ListDeploymentRulesForAsset`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules/{asset_path}` |  |
+| `UpsertDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules` |  |
+
+## Read Warehouse Connections
+
+`SCOPE_DWH_CONNECTIONS_READ`
+
+List the data warehouse connections of the workspace and generate their agent configuration, without their secrets.
+
+| Method | Description |
+| ------ | ----------- |
+| `GenerateConnectionsYaml`<br/>_synq.agent.dwh.v1.ConnectionsService_ | Convert data warehouse connections to a YAML configuration. |
+| `ListConnections`<br/>_synq.agent.dwh.v1.ConnectionsService_ | List the data warehouse connections of a workspace. |
+
 ## Endpoint reference
 
 Every public API method that a client or token can call, and the scopes that allow it. A call needs one of the listed scopes.
 
 | Method | Scopes |
 | ------ | ------ |
-| `GenerateConnectionsYaml`<br/>_synq.agent.dwh.v1.ConnectionsService_ | `SCOPE_MCP_READ`<br/>`SCOPE_EXTENSIONS_MANAGE`<br/>`SCOPE_ENTITY_READ` |
-| `ListConnections`<br/>_synq.agent.dwh.v1.ConnectionsService_ | `SCOPE_MCP_READ`<br/>`SCOPE_EXTENSIONS_MANAGE`<br/>`SCOPE_ENTITY_READ` |
+| `GenerateConnectionsYaml`<br/>_synq.agent.dwh.v1.ConnectionsService_ | `SCOPE_MCP_READ`<br/>`SCOPE_EXTENSIONS_MANAGE`<br/>`SCOPE_DWH_CONNECTIONS_READ`<br/>`SCOPE_ENTITY_READ` |
+| `ListConnections`<br/>_synq.agent.dwh.v1.ConnectionsService_ | `SCOPE_MCP_READ`<br/>`SCOPE_EXTENSIONS_MANAGE`<br/>`SCOPE_DWH_CONNECTIONS_READ`<br/>`SCOPE_ENTITY_READ` |
 | `GetAuditLog`<br/>_synq.agent.recon.v1.AuditLogService_ | `SCOPE_RECON_READ`<br/>`SCOPE_MCP_READ` |
 | `IngestAuditLog`<br/>_synq.agent.recon.v1.AuditLogService_ | `SCOPE_RECON_EDIT` |
 | `ListAuditLogs`<br/>_synq.agent.recon.v1.AuditLogService_ | `SCOPE_RECON_READ`<br/>`SCOPE_MCP_READ` |
@@ -1421,14 +1461,14 @@ Every public API method that a client or token can call, and the scopes that all
 | `DeleteContextEntry`<br/>_synq.contextentries.v1alpha.ContextEntriesService_<br/>`POST /api/context-entries/v1alpha/delete` | `SCOPE_CONTEXT_ENTRIES_EDIT`<br/>`SCOPE_MCP_WRITE` |
 | `ListContextEntries`<br/>_synq.contextentries.v1alpha.ContextEntriesService_<br/>`GET /api/context-entries/v1alpha` | `SCOPE_CONTEXT_ENTRIES_READ`<br/>`SCOPE_MCP_READ` |
 | `UpsertContextEntry`<br/>_synq.contextentries.v1alpha.ContextEntriesService_<br/>`POST /api/context-entries/v1alpha` | `SCOPE_CONTEXT_ENTRIES_EDIT`<br/>`SCOPE_MCP_WRITE` |
-| `BatchDeleteSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`DELETE /api/datachecks/sql-test-deployment-rules/v1/batch` | `SCOPE_DATACHECKS_SQLTESTS_EDIT` |
-| `BatchDeploySqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/batch/deployed` | `SCOPE_DATACHECKS_SQLTESTS_EDIT` |
-| `BatchGetSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/by-id` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_MCP_READ` |
-| `DeleteSqlTestDeploymentRule`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`DELETE /api/datachecks/sql-test-deployment-rules/v1/{id}` | `SCOPE_DATACHECKS_SQLTESTS_EDIT`<br/>`SCOPE_MCP_WRITE` |
-| `DeploySqlTestDeploymentRule`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/deployed` | `SCOPE_DATACHECKS_SQLTESTS_EDIT`<br/>`SCOPE_MCP_WRITE` |
-| `GetSqlTestDeployDeleteOverview`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1/{id}/deleted` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_MCP_READ` |
-| `GetSqlTestDeployOverview`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1/overview` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_MCP_READ` |
-| `ListSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_MCP_READ` |
+| `BatchDeleteSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`DELETE /api/datachecks/sql-test-deployment-rules/v1/batch` | `SCOPE_DATACHECKS_SQLTESTS_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT` |
+| `BatchDeploySqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/batch/deployed` | `SCOPE_DATACHECKS_SQLTESTS_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT` |
+| `BatchGetSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/by-id` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_READ` |
+| `DeleteSqlTestDeploymentRule`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`DELETE /api/datachecks/sql-test-deployment-rules/v1/{id}` | `SCOPE_DATACHECKS_SQLTESTS_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `DeploySqlTestDeploymentRule`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`POST /api/datachecks/sql-test-deployment-rules/v1/deployed` | `SCOPE_DATACHECKS_SQLTESTS_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `GetSqlTestDeployDeleteOverview`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1/{id}/deleted` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_READ` |
+| `GetSqlTestDeployOverview`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1/overview` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_READ` |
+| `ListSqlTestDeploymentRules`<br/>_synq.datachecks.sqltests.v1.SqlTestsDeploymentRulesService_<br/>`GET /api/datachecks/sql-test-deployment-rules/v1` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_READ` |
 | `BatchDeleteSqlTests`<br/>_synq.datachecks.sqltests.v1.SqlTestsService_<br/>`DELETE /api/datachecks/sqltests/v1` | `SCOPE_DATACHECKS_SQLTESTS_EDIT` |
 | `BatchGetSqlTests`<br/>_synq.datachecks.sqltests.v1.SqlTestsService_<br/>`POST /api/datachecks/sqltests/v1/by-id` | `SCOPE_DATACHECKS_SQLTESTS_READ`<br/>`SCOPE_MCP_READ` |
 | `BatchUpsertSqlTests`<br/>_synq.datachecks.sqltests.v1.SqlTestsService_<br/>`POST /api/datachecks/sqltests/v1` | `SCOPE_DATACHECKS_SQLTESTS_EDIT` |
@@ -1693,18 +1733,18 @@ Every public API method that a client or token can call, and the scopes that all
 | `GetKnowledgeSummary`<br/>_synq.knowledge.v1alpha.KnowledgeService_<br/>`GET /api/knowledge/v1alpha/summary` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `ListKnowledgePageLinks`<br/>_synq.knowledge.v1alpha.KnowledgeService_<br/>`GET /api/knowledge/v1alpha/pages/{page_id}/links` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
 | `ListKnowledgePages`<br/>_synq.knowledge.v1alpha.KnowledgeService_<br/>`GET /api/knowledge/v1alpha/pages` | `SCOPE_ENTITY_READ`<br/>`SCOPE_MCP_READ` |
-| `BatchDeleteDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`DELETE /api/monitors/automated/v1/deployment-rules/batch` | `SCOPE_MONITORS_AUTOMATIC_EDIT` |
-| `BatchDeployDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/batch/deployed` | `SCOPE_MONITORS_AUTOMATIC_EDIT` |
-| `BatchGetDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules/batch` | `SCOPE_MONITORS_AUTOMATIC_EDIT` |
-| `BatchUpdateDeploymentRuleTitle`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`PATCH /api/monitors/automated/v1/deployment-rules` | `SCOPE_MONITORS_AUTOMATIC_EDIT` |
-| `BatchUpsertDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/batch` | `SCOPE_MONITORS_AUTOMATIC_EDIT` |
-| `DeleteDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`DELETE /api/monitors/automated/v1/deployment-rule/{id}` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_MCP_WRITE` |
-| `DeployDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/deployed` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_MCP_WRITE` |
-| `GetDeployDeleteOverview`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rule/{id}/deleted` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_MCP_READ` |
-| `GetDeployOverview`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rule` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_MCP_READ` |
-| `ListDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_MCP_READ` |
-| `ListDeploymentRulesForAsset`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules/{asset_path}` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_MCP_READ` |
-| `UpsertDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules` | `SCOPE_MONITORS_AUTOMATIC_EDIT` |
+| `BatchDeleteDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`DELETE /api/monitors/automated/v1/deployment-rules/batch` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT` |
+| `BatchDeployDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/batch/deployed` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT` |
+| `BatchGetDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules/batch` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT` |
+| `BatchUpdateDeploymentRuleTitle`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`PATCH /api/monitors/automated/v1/deployment-rules` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT` |
+| `BatchUpsertDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/batch` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT` |
+| `DeleteDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`DELETE /api/monitors/automated/v1/deployment-rule/{id}` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `DeployDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules/deployed` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_WRITE` |
+| `GetDeployDeleteOverview`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rule/{id}/deleted` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_READ` |
+| `GetDeployOverview`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rule` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_READ` |
+| `ListDeploymentRules`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_READ` |
+| `ListDeploymentRulesForAsset`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`GET /api/monitors/automated/v1/deployment-rules/{asset_path}` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT`<br/>`SCOPE_MCP_READ` |
+| `UpsertDeploymentRule`<br/>_synq.monitors.automated_monitors.v1.DeploymentRulesService_<br/>`POST /api/monitors/automated/v1/deployment-rules` | `SCOPE_MONITORS_AUTOMATIC_EDIT`<br/>`SCOPE_DEPLOYMENT_RULES_EDIT` |
 | `BatchCreateMonitor`<br/>_synq.monitors.custom_monitors.v1.CustomMonitorsService_<br/>`POST /api/monitors/custom-monitors/v1` | `SCOPE_MONITORS_CUSTOM_EDIT`<br/>`SCOPE_MONITORS_CUSTOM_SQL_EDIT` |
 | `BatchDeleteMonitor`<br/>_synq.monitors.custom_monitors.v1.CustomMonitorsService_<br/>`POST /api/monitors/custom-monitors/v1/delete` | `SCOPE_MONITORS_CUSTOM_EDIT` |
 | `BatchUpdateMonitor`<br/>_synq.monitors.custom_monitors.v1.CustomMonitorsService_<br/>`PUT /api/monitors/custom-monitors/v1` | `SCOPE_MONITORS_CUSTOM_EDIT`<br/>`SCOPE_MONITORS_CUSTOM_SQL_EDIT` |

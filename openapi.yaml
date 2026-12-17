@@ -25902,6 +25902,7 @@ components:
                 - EXECUTION_TYPE_MANUAL_ISSUE
                 - EXECUTION_TYPE_ENTITY_CERTIFICATION
                 - EXECUTION_TYPE_ENTITY_DEPRECATION
+                - EXECUTION_TYPE_USER_DESCRIPTION
                 - EXECUTION_TYPE_TABLEAU_USAGE_REPORT
                 - EXECUTION_TYPE_TABLEAU_EXTRACT
                 - EXECUTION_TYPE_AIRFLOW_DAG
@@ -40574,6 +40575,7 @@ components:
                 - USER_ROLE_DEVELOPER
                 - USER_ROLE_ANALYST
                 - USER_ROLE_BUSINESS_USER
+                - USER_ROLE_MEMBER
             description: |-
                 UserRole is a role a member holds in the workspace. Names match the roles
                  shown in Settings → Team.
@@ -40810,6 +40812,8 @@ components:
                 - SCOPE_DESCRIPTION_EDITS_READ
                 - SCOPE_DESCRIPTION_EDITS_EDIT
                 - SCOPE_USER_DESCRIPTIONS_EDIT
+                - SCOPE_DEPLOYMENT_RULES_EDIT
+                - SCOPE_DWH_CONNECTIONS_READ
         synq.v1.Severity:
             type: string
             title: Severity
