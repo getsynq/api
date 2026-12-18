@@ -197,10 +197,40 @@ message GetConfigResponse {
   // Upper bound on how many characters of each value column sampling returns.
   // Unset means the agent's own default applies.
   optional int32 max_sampled_value_length = 8;
+  // Extra instructions for the documentation pipeline that writes AI
+  // descriptions. Triage, testing and grouping do not use it.
+  string documentation_system_prompt = 9;
+  // Language to write AI descriptions in, as a name or a language tag, for
+  // example "German" or "pt-BR". Empty means that the documentation pipeline
+  // takes the language of the descriptions that people wrote in the
+  // workspace, and English if there are none.
+  string documentation_language = 10;
+  // Sections of the AI descriptions of entities, in order. Unset means that
+  // the documentation pipeline uses its default template.
+  optional DocumentationTemplate documentation_template = 11;
+}
+
+// The sections of an AI description of an entity. The documentation pipeline
+// asks the model for each section as a field of a structured answer, and
+// renders the answer as markdown with one heading for each section.
+message DocumentationTemplate {
+  message Section {
+    // Heading of the section in the description, one line.
+    string heading = 1;
+    // What the model writes in the section.
+    string instructions = 2;
+    // A required section is always written. The model leaves out an optional
+    // section if the facts say nothing for it.
+    bool required = 3;
+  }
+
+  // Unique headings, at most 20.
+  repeated Section sections = 1;
 }
 
 // PromptField identifies which SRE agent system-prompt a suggestion targets.
-// Mirrors the four `*_system_prompt` fields returned by `GetConfig`.
+// Mirrors four of the `*_system_prompt` fields returned by `GetConfig`; the
+// documentation prompt has no suggestions.
 enum PromptField {
   PROMPT_FIELD_UNSPECIFIED = 0;
   PROMPT_FIELD_TRIAGE = 1;

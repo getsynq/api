@@ -255,6 +255,9 @@ message ExclusiveQueryConfig {
 }
 
 message StaticConfig {
+  // Path of the monitored asset, a warehouse table. Unless the workspace has views
+  // support, a path that is not a warehouse table (a view, for example) is refused
+  // with INVALID_ARGUMENT; monitor a view with a custom table_stats monitor instead.
   string path = 1;
   Severity severity = 2 [(buf.validate.field).enum = {
     not_in: [0]

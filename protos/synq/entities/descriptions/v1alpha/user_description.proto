@@ -27,8 +27,22 @@ enum ContentFormat {
   CONTENT_FORMAT_MARKDOWN = 2;
 }
 
-// UserDescription is the description that a person wrote for an entity, or
-// for one of its columns.
+// Who wrote the current text of a user description: a person, or an AI.
+//
+// It does not depend on `sync_origin`: a text that a person wrote in another
+// system and that a sync copies is still written by a person.
+enum Authorship {
+  // Read as `AUTHORSHIP_PERSON`. A description written before authorship was
+  // recorded can read so.
+  AUTHORSHIP_UNSPECIFIED = 0;
+  // A person wrote the text, or changed it last.
+  AUTHORSHIP_PERSON = 1;
+  // An AI wrote the text, and no person changed it since.
+  AUTHORSHIP_AI = 2;
+}
+
+// UserDescription is the description that a person, or an AI, wrote for an
+// entity, or for one of its columns. `authorship` says which.
 //
 // An entity can be known under several entity ids that form an identity group,
 // for example a dbt model and the warehouse table that it builds. A new
@@ -103,6 +117,13 @@ message UserDescription {
   // write gave it. Absent when a person wrote the description in Quality, or
   // changed it last. Output only.
   optional synq.entities.v1.SyncOrigin sync_origin = 13;
+
+  // Who wrote the current text: a person or an AI. A write that does not
+  // say `AUTHORSHIP_AI` is a write by a person, so a person who changes an AI
+  // description makes it `AUTHORSHIP_PERSON`. Read `AUTHORSHIP_UNSPECIFIED`
+  // as `AUTHORSHIP_PERSON`. Set also on a read with `skip_content`. Output
+  // only.
+  Authorship authorship = 14;
 }
 
 // The user descriptions of one identity group, of the entity itself.

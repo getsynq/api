@@ -30,6 +30,9 @@ option go_package = "github.com/getsynq/api/entities/descriptions/v1alpha";
 // A description that a sync writes from an external system carries its
 // `sync_origin`. A write by a person clears it.
 //
+// A description says if a person or an AI wrote it, in `authorship`. A write
+// without `AUTHORSHIP_AI` is a write by a person.
+//
 // This API is in alpha: its shape may change without notice.
 service DescriptionsService {
   // List the identity groups that hold a description, of the entity itself or
@@ -289,6 +292,11 @@ message UpsertUserDescriptionRequest {
   // when a sync writes the description. A write without it is a write by a
   // person, and it clears the origin that is stored.
   optional synq.entities.v1.SyncOrigin sync_origin = 8;
+
+  // Who wrote the text. Set `AUTHORSHIP_AI` when an AI wrote it and no person
+  // changed it. Unset, or `AUTHORSHIP_PERSON`, stores `AUTHORSHIP_PERSON`. A write
+  // that changes only the authorship is a change: it gets a new etag.
+  Authorship authorship = 9 [(buf.validate.field).enum.defined_only = true];
 }
 
 message UpsertUserDescriptionResponse {

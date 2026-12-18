@@ -17322,6 +17322,18 @@ components:
             type: object
             title: UpsertTypeResponse
             additionalProperties: false
+        synq.entities.descriptions.v1alpha.Authorship:
+            type: string
+            title: Authorship
+            enum:
+                - AUTHORSHIP_UNSPECIFIED
+                - AUTHORSHIP_PERSON
+                - AUTHORSHIP_AI
+            description: |-
+                Who wrote the current text of a user description: a person, or an AI.
+
+                 It does not depend on `sync_origin`: a text that a person wrote in another
+                 system and that a sync copies is still written by a person.
         synq.entities.descriptions.v1alpha.BatchGetUserDescriptionsRequest:
             type: object
             properties:
@@ -17579,6 +17591,13 @@ components:
                              person, and it clears the origin that is stored.
                         nullable: true
                         $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
+                    authorship:
+                        title: authorship
+                        description: |-
+                            Who wrote the text. Set `AUTHORSHIP_AI` when an AI wrote it and no person
+                             changed it. Unset, or `AUTHORSHIP_PERSON`, stores `AUTHORSHIP_PERSON`. A write
+                             that changes only the authorship is a change: it gets a new etag.
+                        $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.Authorship'
                 - oneOf:
                     - properties:
                         markdown:
@@ -17688,6 +17707,15 @@ components:
                              changed it last. Output only.
                         nullable: true
                         $ref: '#/components/schemas/synq.entities.v1.SyncOrigin'
+                    authorship:
+                        title: authorship
+                        description: |-
+                            Who wrote the current text: a person or an AI. A write that does not
+                             say `AUTHORSHIP_AI` is a write by a person, so a person who changes an AI
+                             description makes it `AUTHORSHIP_PERSON`. Read `AUTHORSHIP_UNSPECIFIED`
+                             as `AUTHORSHIP_PERSON`. Set also on a read with `skip_content`. Output
+                             only.
+                        $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.Authorship'
                 - oneOf:
                     - properties:
                         markdown:
@@ -17710,8 +17738,8 @@ components:
             title: UserDescription
             additionalProperties: false
             description: |-
-                UserDescription is the description that a person wrote for an entity, or
-                 for one of its columns.
+                UserDescription is the description that a person, or an AI, wrote for an
+                 entity, or for one of its columns. `authorship` says which.
 
                  An entity can be known under several entity ids that form an identity group,
                  for example a dbt model and the warehouse table that it builds. A new
@@ -34442,6 +34470,10 @@ components:
             properties:
                 path:
                     type: string
+                    description: |-
+                        Path of the monitored asset, a warehouse table. Unless the workspace has views
+                         support, a path that is not a warehouse table (a view, for example) is refused
+                         with INVALID_ARGUMENT; monitor a view with a custom table_stats monitor instead.
                 severity:
                     not:
                         enum:
@@ -64407,9 +64439,17 @@ paths:
                          ignored on write.
                 - name: deploymentRule.staticConfig.path
                   in: query
+                  description: |-
+                    Path of the monitored asset, a warehouse table. Unless the workspace has views
+                     support, a path that is not a warehouse table (a view, for example) is refused
+                     with INVALID_ARGUMENT; monitor a view with a custom table_stats monitor instead.
                   schema:
                     type: string
                     title: path
+                    description: |-
+                        Path of the monitored asset, a warehouse table. Unless the workspace has views
+                         support, a path that is not a warehouse table (a view, for example) is refused
+                         with INVALID_ARGUMENT; monitor a view with a custom table_stats monitor instead.
                 - name: deploymentRule.staticConfig.severity
                   in: query
                   schema:
@@ -70598,6 +70638,9 @@ tags:
 
          A description that a sync writes from an external system carries its
          `sync_origin`. A write by a person clears it.
+
+         A description says if a person or an AI wrote it, in `authorship`. A write
+         without `AUTHORSHIP_AI` is a write by a person.
 
          This API is in alpha: its shape may change without notice.
     - name: synq.entities.entities.v1.EntitiesService
