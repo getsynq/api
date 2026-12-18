@@ -11715,6 +11715,48 @@ components:
             type: object
             title: UpsertResponse
             additionalProperties: false
+        synq.domains.v2.BatchGetEntityDomainsRequest:
+            type: object
+            properties:
+                entityIds:
+                    type: array
+                    items:
+                        type: string
+                        maxLength: 2048
+                        minLength: 1
+                        maxItems: 1000
+                        minItems: 1
+                        uniqueItems: true
+                    maxItems: 1000
+                    minItems: 1
+                    uniqueItems: true
+                    description: |-
+                        The entity ids (1-1000, unique), for example of tables, dashboards, data
+                         products or domains.
+            title: BatchGetEntityDomainsRequest
+            additionalProperties: false
+        synq.domains.v2.BatchGetEntityDomainsResponse:
+            type: object
+            properties:
+                entities:
+                    type: object
+                    additionalProperties:
+                        title: value
+                        $ref: '#/components/schemas/synq.domains.v2.EntityDomains'
+                    description: |-
+                        The domains of each requested entity, keyed by the entity id. An entity
+                         that no domain holds is not in the map.
+            title: BatchGetEntityDomainsResponse
+            additionalProperties: false
+        synq.domains.v2.BatchGetEntityDomainsResponse.EntitiesEntry:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    $ref: '#/components/schemas/synq.domains.v2.EntityDomains'
+            title: EntitiesEntry
+            additionalProperties: false
         synq.domains.v2.BatchGetRequest:
             type: object
             properties:
@@ -12019,6 +12061,17 @@ components:
                  equivalents). Such a reference is resolved recursively and is rejected only
                  when it would close a reference loop.
                 domain_query.nonempty // resolver_ql, public_query or asset_selection_query is required
+        synq.domains.v2.EntityDomains:
+            type: object
+            properties:
+                domainIds:
+                    type: array
+                    items:
+                        type: string
+                    description: The bare uuids of the domains, sorted.
+            title: EntityDomains
+            additionalProperties: false
+            description: EntityDomains is the domains that hold one entity.
         synq.domains.v2.FetchDomainWithSubDomainsRequest:
             type: object
             properties:
@@ -17673,6 +17726,16 @@ components:
                             If the schema of the entity has the column `column_name`. Unspecified for
                              the entity itself, and when the schema could not be read. Output only.
                         $ref: '#/components/schemas/synq.entities.descriptions.v1alpha.UserDescription.ColumnState'
+                    excerpt:
+                        type: string
+                        title: excerpt
+                        description: |-
+                            The start of the description as plain text on one line, to preview it in
+                             a list: the text of its blocks in reading order, a mention by its name,
+                             cut on a word at 280 characters, with "…" when the text goes on. Empty
+                             when the description has no text, for example when it holds only an
+                             image. Set on every read, also on a read with `skip_content`, so a list
+                             can show the previews without reading the descriptions. Output only.
                     etag:
                         type: string
                         title: etag
@@ -18767,6 +18830,9 @@ components:
                     minItems: 1
                     uniqueItems: true
                     description: 'Ids of the pages to read: UUIDs, or the pages'' `entity_id`s, at most 200.'
+                includeDeleted:
+                    type: boolean
+                    description: Also return the deleted pages among `ids`, with `deleted_at` set.
             title: BatchGetKnowledgePagesRequest
             additionalProperties: false
         synq.entities.knowledge_pages.v1alpha.BatchGetKnowledgePagesResponse:
@@ -18849,8 +18915,13 @@ components:
                 updatedBy:
                     description: |-
                         Who last changed the page. Absent when it cannot be attributed to a
-                         person. Output only.
+                         person. For a deleted page, who deleted it. Output only.
                     $ref: '#/components/schemas/synq.issues.actor.v1.Actor'
+                deletedAt:
+                    description: |-
+                        When the page was deleted. Absent for a live page. Only a read that asks
+                         for the deleted pages returns one. Output only.
+                    $ref: '#/components/schemas/google.protobuf.Timestamp'
             title: KnowledgePage
             additionalProperties: false
             description: |-
@@ -18859,12 +18930,48 @@ components:
 
                  A page carries only its name. Its body is written separately, linked to the
                  page's `entity_id`.
+        synq.entities.knowledge_pages.v1alpha.KnowledgePageMark:
+            type: string
+            title: KnowledgePageMark
+            enum:
+                - KNOWLEDGE_PAGE_MARK_UNSPECIFIED
+                - KNOWLEDGE_PAGE_MARK_CERTIFIED
+                - KNOWLEDGE_PAGE_MARK_DEPRECATED
+                - KNOWLEDGE_PAGE_MARK_NONE
+            description: KnowledgePageMark is the state of the marks of a page, for a filter.
         synq.entities.knowledge_pages.v1alpha.ListKnowledgePagesRequest:
             type: object
             properties:
                 pagination:
-                    description: Pages of 100 pages when `page_size` is not set, and at most 500.
+                    description: |-
+                        Pages of 100 pages when `page_size` is not set, and at most 500. A cursor
+                         continues only a list with the same filters.
                     $ref: '#/components/schemas/synq.v1.Pagination'
+                nameContains:
+                    type: string
+                    maxLength: 200
+                    minLength: 1
+                    description: |-
+                        List only the pages whose name contains this text. Case is ignored, and
+                         `%` and `_` match only themselves.
+                    nullable: true
+                marks:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.KnowledgePageMark'
+                    maxItems: 16
+                    uniqueItems: true
+                    description: |-
+                        List only the pages with one of these mark states. Empty lists every
+                         page. A page that is certified and deprecated matches both states. A
+                         deleted page matches KNOWLEDGE_PAGE_MARK_NONE only. Read the marks of the
+                         pages with
+                         synq.entities.marks.v1alpha.EntityMarksService/BatchGetEntityMarks.
+                includeDeleted:
+                    type: boolean
+                    description: |-
+                        Also list the deleted pages, with `deleted_at` set. They are left out by
+                         default. A deleted page cannot be written again.
             title: ListKnowledgePagesRequest
             additionalProperties: false
         synq.entities.knowledge_pages.v1alpha.ListKnowledgePagesResponse:
@@ -18874,12 +18981,16 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.KnowledgePage'
-                    description: The pages, ordered by name.
+                    description: The pages, ordered by name ignoring case, then by id.
                 pageInfo:
                     description: |-
                         Pass `page_info.last_id` as `pagination.cursor` to read the next pages.
                          Empty on the last page.
                     $ref: '#/components/schemas/synq.v1.PageInfo'
+                totalCount:
+                    type: integer
+                    format: int32
+                    description: How many pages match the filters, across every page of the list.
             title: ListKnowledgePagesResponse
             additionalProperties: false
         synq.entities.knowledge_pages.v1alpha.UpsertKnowledgePageRequest:
@@ -30664,7 +30775,10 @@ components:
                 host:
                     type: string
                     minLength: 1
-                    description: Host address or IP.
+                    description: |-
+                        Host address or IP. On an integration without an instance name, the host is
+                         the top element of every path its tables appear in, so changing it
+                         republishes every table under new paths.
                     nullable: true
                 port:
                     type: string
@@ -30700,13 +30814,13 @@ components:
                 databaseName:
                     type: string
                     description: |-
-                        Name this ClickHouse is published under, and the top element of every path
-                         and breadcrumb its tables appear in — `prod`, `staging`, `eu-analytics`.
-                         ClickHouse has no container above a database, so something has to name the
-                         service; left empty that is the connection host, which is correct but
-                         unreadable for a ClickHouse Cloud endpoint. It is not a database and does not
-                         restrict what is scraped. Changing it republishes every table under new
-                         paths, so pick one per service and keep it.
+                        Legacy instance name. It is kept on integrations that already have one, and
+                         there it is the top element of every path and breadcrumb their tables
+                         appear in. It cannot be set on a new integration or changed on an existing
+                         one: a request that sends a different value is rejected, and a request that
+                         leaves it empty keeps the stored value. Without it, the integration is
+                         published under its connection host. It is not a database and does not
+                         restrict what is scraped.
                     nullable: true
                 fetchQueryLogs:
                     type: boolean
@@ -49168,6 +49282,32 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/synq.domains.v2.DeleteResponse'
+    /api/domains/v2/entity-domains/batch-get:
+        post:
+            tags:
+                - synq.domains.v2.DomainsService
+            summary: BatchGetEntityDomains
+            description: |-
+                List the domains that hold each entity. An asset is held by the domains
+                 whose definition selects it, as of the last refresh of their membership, and
+                 by every live domain above those now: its parents at any depth and the
+                 domains that contain it. A `dataproduct-<uuid>` or a `domain-<uuid>` is held
+                 by the live domains above it now. Read the names of the domains with
+                 `BatchGet`.
+            operationId: synq.domains.v2.DomainsService.BatchGetEntityDomains
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/synq.domains.v2.BatchGetEntityDomainsRequest'
+                required: true
+            responses:
+                "200":
+                    description: Success
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/synq.domains.v2.BatchGetEntityDomainsResponse'
     /api/domains/v2/usage:
         get:
             tags:
@@ -53820,7 +53960,9 @@ paths:
             tags:
                 - synq.entities.knowledge_pages.v1alpha.KnowledgePagesService
             summary: ListKnowledgePages
-            description: List the pages in the workspace, ordered by name.
+            description: |-
+                List the pages in the workspace that the filters keep, ordered by name
+                 ignoring case, then by id.
             operationId: synq.entities.knowledge_pages.v1alpha.KnowledgePagesService.ListKnowledgePages
             parameters:
                 - name: pagination.cursor
@@ -53843,6 +53985,51 @@ paths:
                     minimum: 0
                     format: int32
                     description: Maximum number of items to return in a single page. If not provided, defaults vary per API.
+                - name: nameContains
+                  in: query
+                  description: |-
+                    List only the pages whose name contains this text. Case is ignored, and
+                     `%` and `_` match only themselves.
+                  schema:
+                    type: string
+                    title: name_contains
+                    maxLength: 200
+                    minLength: 1
+                    description: |-
+                        List only the pages whose name contains this text. Case is ignored, and
+                         `%` and `_` match only themselves.
+                - name: marks
+                  in: query
+                  description: |-
+                    List only the pages with one of these mark states. Empty lists every
+                     page. A page that is certified and deprecated matches both states. A
+                     deleted page matches KNOWLEDGE_PAGE_MARK_NONE only. Read the marks of the
+                     pages with
+                     synq.entities.marks.v1alpha.EntityMarksService/BatchGetEntityMarks.
+                  schema:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/synq.entities.knowledge_pages.v1alpha.KnowledgePageMark'
+                    title: marks
+                    maxItems: 16
+                    uniqueItems: true
+                    description: |-
+                        List only the pages with one of these mark states. Empty lists every
+                         page. A page that is certified and deprecated matches both states. A
+                         deleted page matches KNOWLEDGE_PAGE_MARK_NONE only. Read the marks of the
+                         pages with
+                         synq.entities.marks.v1alpha.EntityMarksService/BatchGetEntityMarks.
+                - name: includeDeleted
+                  in: query
+                  description: |-
+                    Also list the deleted pages, with `deleted_at` set. They are left out by
+                     default. A deleted page cannot be written again.
+                  schema:
+                    type: boolean
+                    title: include_deleted
+                    description: |-
+                        Also list the deleted pages, with `deleted_at` set. They are left out by
+                         default. A deleted page cannot be written again.
             responses:
                 "200":
                     description: Success
@@ -53880,7 +54067,7 @@ paths:
             summary: BatchGetKnowledgePages
             description: |-
                 Read pages by id or by entity id. An id with no page is absent from the
-                 response.
+                 response, and so is a deleted page unless the request asks for them.
             operationId: synq.entities.knowledge_pages.v1alpha.KnowledgePagesService.BatchGetKnowledgePages
             requestBody:
                 content:

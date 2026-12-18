@@ -39,7 +39,8 @@ service KnowledgePagesService {
     };
   }
 
-  // List the pages in the workspace, ordered by name.
+  // List the pages in the workspace that the filters keep, ordered by name
+  // ignoring case, then by id.
   rpc ListKnowledgePages(ListKnowledgePagesRequest) returns (ListKnowledgePagesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (synq.v1.scope_authorization) = {
@@ -54,7 +55,7 @@ service KnowledgePagesService {
   }
 
   // Read pages by id or by entity id. An id with no page is absent from the
-  // response.
+  // response, and so is a deleted page unless the request asks for them.
   rpc BatchGetKnowledgePages(BatchGetKnowledgePagesRequest) returns (BatchGetKnowledgePagesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (synq.v1.scope_authorization) = {
@@ -115,18 +116,60 @@ message UpsertKnowledgePageResponse {
   KnowledgePage page = 1;
 }
 
+// KnowledgePageMark is the state of the marks of a page, for a filter.
+enum KnowledgePageMark {
+  KNOWLEDGE_PAGE_MARK_UNSPECIFIED = 0;
+  // The page is certified.
+  KNOWLEDGE_PAGE_MARK_CERTIFIED = 1;
+  // The page is deprecated.
+  KNOWLEDGE_PAGE_MARK_DEPRECATED = 2;
+  // The page is not certified and not deprecated.
+  KNOWLEDGE_PAGE_MARK_NONE = 3;
+}
+
 message ListKnowledgePagesRequest {
-  // Pages of 100 pages when `page_size` is not set, and at most 500.
+  // Pages of 100 pages when `page_size` is not set, and at most 500. A cursor
+  // continues only a list with the same filters.
   synq.v1.Pagination pagination = 1;
+
+  // List only the pages whose name contains this text. Case is ignored, and
+  // `%` and `_` match only themselves.
+  optional string name_contains = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+
+  // List only the pages with one of these mark states. Empty lists every
+  // page. A page that is certified and deprecated matches both states. A
+  // deleted page matches KNOWLEDGE_PAGE_MARK_NONE only. Read the marks of the
+  // pages with
+  // synq.entities.marks.v1alpha.EntityMarksService/BatchGetEntityMarks.
+  repeated KnowledgePageMark marks = 3 [(buf.validate.field).repeated = {
+    max_items: 16
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+
+  // Also list the deleted pages, with `deleted_at` set. They are left out by
+  // default. A deleted page cannot be written again.
+  bool include_deleted = 4;
 }
 
 message ListKnowledgePagesResponse {
-  // The pages, ordered by name.
+  // The pages, ordered by name ignoring case, then by id.
   repeated KnowledgePage pages = 1;
 
   // Pass `page_info.last_id` as `pagination.cursor` to read the next pages.
   // Empty on the last page.
   synq.v1.PageInfo page_info = 2;
+
+  // How many pages match the filters, across every page of the list.
+  int32 total_count = 3;
 }
 
 message BatchGetKnowledgePagesRequest {
@@ -139,6 +182,9 @@ message BatchGetKnowledgePagesRequest {
       string: {pattern: "^(knowledgepage-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"}
     }
   }];
+
+  // Also return the deleted pages among `ids`, with `deleted_at` set.
+  bool include_deleted = 2;
 }
 
 message BatchGetKnowledgePagesResponse {

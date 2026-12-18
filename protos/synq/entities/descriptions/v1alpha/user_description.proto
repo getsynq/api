@@ -95,6 +95,14 @@ message UserDescription {
     string markdown = 9;
   }
 
+  // The start of the description as plain text on one line, to preview it in
+  // a list: the text of its blocks in reading order, a mention by its name,
+  // cut on a word at 280 characters, with "…" when the text goes on. Empty
+  // when the description has no text, for example when it holds only an
+  // image. Set on every read, also on a read with `skip_content`, so a list
+  // can show the previews without reading the descriptions. Output only.
+  string excerpt = 15;
+
   // Entity tag for optimistic concurrency: pass it back on a change to guard
   // against overwriting a concurrent one. Opaque, do not parse. Output only.
   string etag = 4;

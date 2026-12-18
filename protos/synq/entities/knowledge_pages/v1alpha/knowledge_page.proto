@@ -39,6 +39,10 @@ message KnowledgePage {
   synq.issues.actor.v1.Actor created_by = 7;
 
   // Who last changed the page. Absent when it cannot be attributed to a
-  // person. Output only.
+  // person. For a deleted page, who deleted it. Output only.
   synq.issues.actor.v1.Actor updated_by = 8;
+
+  // When the page was deleted. Absent for a live page. Only a read that asks
+  // for the deleted pages returns one. Output only.
+  google.protobuf.Timestamp deleted_at = 9;
 }

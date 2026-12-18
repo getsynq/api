@@ -157,6 +157,27 @@ service DomainsService {
     option (google.api.http) = {get: "/api/domains/v2/{id}/members"};
   }
 
+  // List the domains that hold each entity. An asset is held by the domains
+  // whose definition selects it, as of the last refresh of their membership, and
+  // by every live domain above those now: its parents at any depth and the
+  // domains that contain it. A `dataproduct-<uuid>` or a `domain-<uuid>` is held
+  // by the live domains above it now. Read the names of the domains with
+  // `BatchGet`.
+  rpc BatchGetEntityDomains(BatchGetEntityDomainsRequest) returns (BatchGetEntityDomainsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (synq.v1.scope_authorization) = {
+      scopes: [
+        SCOPE_DOMAIN_READ,
+        SCOPE_SRE_AGENT,
+        SCOPE_MCP_READ
+      ]
+    };
+    option (google.api.http) = {
+      post: "/api/domains/v2/entity-domains/batch-get"
+      body: "*"
+    };
+  }
+
   // Report how many domains the workspace uses, split into top-level and sub-domains.
   rpc GetUsage(GetUsageRequest) returns (GetUsageResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -398,6 +419,34 @@ message ListMembersResponse {
   repeated string entity_ids = 1;
   // Pagination cursor for the next page.
   synq.v1.PageInfo page_info = 2;
+}
+
+message BatchGetEntityDomainsRequest {
+  // The entity ids (1-1000, unique), for example of tables, dashboards, data
+  // products or domains.
+  repeated string entity_ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 1000
+    unique: true
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2048
+      }
+    }
+  }];
+}
+
+message BatchGetEntityDomainsResponse {
+  // The domains of each requested entity, keyed by the entity id. An entity
+  // that no domain holds is not in the map.
+  map<string, EntityDomains> entities = 1;
+}
+
+// EntityDomains is the domains that hold one entity.
+message EntityDomains {
+  // The bare uuids of the domains, sorted.
+  repeated string domain_ids = 1;
 }
 
 message GetUsageRequest {}

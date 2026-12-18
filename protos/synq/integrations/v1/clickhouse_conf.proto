@@ -12,7 +12,9 @@ option go_package = "github.com/getsynq/api/integrations/v1";
 // unchanged). Secret fields are write-only (masked on reads); omit to keep or
 // send a new value to rotate.
 message ClickhouseCloudConf {
-  // Host address or IP.
+  // Host address or IP. On an integration without an instance name, the host is
+  // the top element of every path its tables appear in, so changing it
+  // republishes every table under new paths.
   optional string host = 1 [(buf.validate.field).string.min_len = 1];
   // Port (e.g. "8123" for HTTP, "9440" for HTTPS).
   optional string port = 2;
@@ -29,13 +31,13 @@ message ClickhouseCloudConf {
   map<string, string> additional_parameters = 6;
   // Enable SSL/TLS.
   optional bool ssl = 7;
-  // Name this ClickHouse is published under, and the top element of every path
-  // and breadcrumb its tables appear in — `prod`, `staging`, `eu-analytics`.
-  // ClickHouse has no container above a database, so something has to name the
-  // service; left empty that is the connection host, which is correct but
-  // unreadable for a ClickHouse Cloud endpoint. It is not a database and does not
-  // restrict what is scraped. Changing it republishes every table under new
-  // paths, so pick one per service and keep it.
+  // Legacy instance name. It is kept on integrations that already have one, and
+  // there it is the top element of every path and breadcrumb their tables
+  // appear in. It cannot be set on a new integration or changed on an existing
+  // one: a request that sends a different value is rejected, and a request that
+  // leaves it empty keeps the stored value. Without it, the integration is
+  // published under its connection host. It is not a database and does not
+  // restrict what is scraped.
   optional string database_name = 8;
   // Ingest query logs from system.query_log.
   optional bool fetch_query_logs = 9;
